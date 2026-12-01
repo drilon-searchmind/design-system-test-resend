@@ -23,7 +23,7 @@ export async function GET(req, ctx) {
 
 /**
  * Body (ét af):
- *  - { comment?, model? }   gem indstillinger
+ *  - { comment? }           gem indstillinger (model er agency-låst under Indstillinger)
  *  - { profile }            gem hele profilen (erstatter; manglende felter tømmes). Opretter profilen hvis den ikke findes
  *  - { profilePatch }       flet en delvis profil ind i den gemte (objekter flettes, lister erstattes)
  *  - { restoreIndex }       gendan tidligere version

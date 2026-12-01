@@ -57,7 +57,7 @@ function TovWorkspaceBody({ clientKey, state, reload, completion }) {
   const [stage, setStage] = useState(hasProfile ? "resultat" : "materiale");
   const [tab, setTab] = useState("profil");
   const [comment, setComment] = useState(tov?.comment ?? "");
-  const [model, setModel] = useState(tov?.model ?? state.defaultModel ?? state.models[0].id);
+  const model = tov?.model ?? state.defaultModel ?? state.models[0]?.id ?? "";
   const [url, setUrl] = useState("");
   const [note, setNote] = useState({ name: "", text: "", open: false });
   const [noteErrors, setNoteErrors] = useState(/** @type {Record<string, string>} */ ({}));
@@ -474,22 +474,14 @@ function TovWorkspaceBody({ clientKey, state, reload, completion }) {
               </TovField>
 
               <TovField id="tov-model" label="AI-model">
-                <select
+                <div
                   id="tov-model"
-                  value={model}
-                  disabled={locked}
-                  onChange={(e) => {
-                    setModel(e.target.value);
-                    void saveSettings({ model: e.target.value });
-                  }}
-                  className={tovInput}
+                  className={cn(tovInput, "flex items-center justify-between gap-2 text-fg")}
+                  aria-readonly="true"
                 >
-                  {state.models.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+                  <span>{state.models.find((m) => m.id === model)?.label ?? model}</span>
+                  <span className="shrink-0 font-sans text-[11px] text-fg-quiet">Låst · Indstillinger</span>
+                </div>
               </TovField>
 
               {selectedDomains.length ?

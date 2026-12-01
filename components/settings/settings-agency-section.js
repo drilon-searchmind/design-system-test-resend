@@ -6,6 +6,7 @@ import { SettingsApexIndeksPanel } from "@/components/settings/settings-apex-ind
 import { SettingsTestCustomerPanel } from "@/components/settings/settings-test-customer-panel";
 import {
   AGENCY_SETTING_FIELDS,
+  BRAND_CORE_MODEL_OPTIONS,
   DEFAULT_AGENCY_SETTINGS,
   validateAgencySettings,
 } from "@/lib/crm/agency-settings";
@@ -26,6 +27,12 @@ function excludedDepartments(settings) {
   return Array.isArray(settings.teamLowUtilExcludedDepartments) ?
       settings.teamLowUtilExcludedDepartments.map(String)
     : [];
+}
+
+/** @param {Record<string, unknown>} settings */
+function brandCoreModelOf(settings) {
+  const id = String(settings.brandCoreModel ?? DEFAULT_AGENCY_SETTINGS.brandCoreModel);
+  return BRAND_CORE_MODEL_OPTIONS.some((m) => m.id === id) ? id : DEFAULT_AGENCY_SETTINGS.brandCoreModel;
 }
 
 const GROUPS = [
@@ -50,6 +57,7 @@ const GROUPS = [
 export function SettingsAgencySection() {
   const [values, setValues] = useState(() => numericValues(DEFAULT_AGENCY_SETTINGS));
   const [excluded, setExcluded] = useState(/** @type {string[]} */ ([]));
+  const [brandCoreModel, setBrandCoreModel] = useState(() => brandCoreModelOf(DEFAULT_AGENCY_SETTINGS));
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(/** @type {{ ok: boolean; text: string } | null} */ (null));
@@ -63,6 +71,7 @@ export function SettingsAgencySection() {
         if (!cancelled && res.ok && data.settings) {
           setValues(numericValues(data.settings));
           setExcluded(excludedDepartments(data.settings));
+          setBrandCoreModel(brandCoreModelOf(data.settings));
         }
       } catch {
         /* behold standardværdier */
@@ -79,6 +88,7 @@ export function SettingsAgencySection() {
   function applySettings(settings) {
     setValues(numericValues(settings));
     setExcluded(excludedDepartments(settings));
+    setBrandCoreModel(brandCoreModelOf(settings));
   }
 
   /** @param {string} key */
@@ -87,7 +97,11 @@ export function SettingsAgencySection() {
   }
 
   async function save() {
-    const local = validateAgencySettings({ ...values, teamLowUtilExcludedDepartments: excluded });
+    const local = validateAgencySettings({
+      ...values,
+      teamLowUtilExcludedDepartments: excluded,
+      brandCoreModel,
+    });
     if ("error" in local) {
       setMessage({ ok: false, text: local.error });
       return;
@@ -103,7 +117,7 @@ export function SettingsAgencySection() {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "Kunne ikke gemme");
       applySettings(data.settings);
-      setMessage({ ok: true, text: "Gemt. Pulse og Team bruger de nye værdier ved næste indlæsning." });
+      setMessage({ ok: true, text: "Gemt. Pulse, Team og Brand Core bruger de nye værdier ved næste indlæsning." });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : "Fejl" });
     } finally {
@@ -112,7 +126,7 @@ export function SettingsAgencySection() {
   }
 
   async function reset() {
-    if (!window.confirm("Nulstil alle beregningsparametre til standardværdierne?")) return;
+    if (!window.confirm("Nulstil alle beregningsparametre og Brand Core-model til standardværdierne?")) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -141,6 +155,34 @@ export function SettingsAgencySection() {
       <SettingsTestCustomerPanel />
 
       <SettingsApexIndeksPanel />
+
+      <section className="tally-panel p-5 md:p-6">
+        <h3 className="font-sans text-[14px] font-semibold text-fg">Brand Core</h3>
+        <p className="mt-1 font-sans text-[12px] text-fg-muted">
+          AI-model der bruges til analyse, brand guidelines og omskrivning. Valget er låst på Brand Core-siderne —
+          kun admins kan skifte her.
+        </p>
+        <label className="mt-4 block font-sans text-[12px] font-medium text-fg-muted">
+          Model
+          <select
+            disabled={loading || busy}
+            value={brandCoreModel}
+            onChange={(e) => setBrandCoreModel(e.target.value)}
+            className={`mt-1.5 ${INPUT_CLASS}`}
+          >
+            {BRAND_CORE_MODEL_OPTIONS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-[11px] font-normal leading-snug text-fg-quiet">
+            Standard:{" "}
+            {BRAND_CORE_MODEL_OPTIONS.find((m) => m.id === DEFAULT_AGENCY_SETTINGS.brandCoreModel)?.label ??
+              DEFAULT_AGENCY_SETTINGS.brandCoreModel}
+          </span>
+        </label>
+      </section>
 
       {GROUPS.map((g) => (
         <section key={g.id} className="tally-panel p-5 md:p-6">

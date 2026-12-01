@@ -117,7 +117,7 @@ export function TovProgressCard({ title, stages, startedAt = null, footer, cance
 
 const ANALYZE_STAGES = [
   { from: 0, label: "Samler materiale", detail: "PDF'er, tekster, billeder og websider forberedes." },
-  { from: 8, label: "Sender til Claude", detail: "Materialet sendes til den valgte model." },
+  { from: 8, label: "Sender til Claude", detail: "Materialet sendes til Brand Core-modellen." },
   { from: 18, label: "Analyserer stemme og tone", detail: "Personlighed, tiltaleform og ordvalg." },
   { from: 40, label: "Udtrækker typografi og farver", detail: "Fonte, størrelser, vægte og palette." },
   { from: 65, label: "Samler eksempler og budskaber", detail: "Gode/dårlige eksempler og kanalregler." },

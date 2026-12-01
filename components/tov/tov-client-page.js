@@ -27,7 +27,7 @@ export function TovClientPage({ clientKey }) {
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Brand Core</p>
           <h1 className="font-sans text-[22px] font-semibold tracking-tight text-fg">{decodeURIComponent(clientKey)}</h1>
           <p className="mt-1 max-w-prose font-sans text-[13px] leading-snug text-fg-muted">
-            Upload materiale, vælg model og få en standardiseret Brand Core-profil.
+            Upload materiale og få en standardiseret Brand Core-profil.
           </p>
         </div>
       </StickyPageHeader>
