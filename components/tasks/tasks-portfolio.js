@@ -145,9 +145,26 @@ export function TasksPortfolio() {
     return bundle.tasks.filter((t) => taskMatchesAssigneeFilter(t, selectedAssignees));
   }, [bundle, selectedAssignees]);
 
+  const [quickPreset, setQuickPreset] = useState(/** @type {string} */ ("all"));
+
   const filteredSummary = useMemo(() => {
     if (!bundle) return null;
-    return computeTasksSummary(assigneeFilteredTasks, bundle.taskDueReferenceIso);
+    const scoped = computeTasksSummary(
+      assigneeFilteredTasks,
+      bundle.taskDueReferenceIso,
+      bundle.mineAssigneeKey ?? "",
+    );
+    // Watcher-tal skal tælles på tværs af ansvarlig-filter (opgaver tildelt andre).
+    const all = computeTasksSummary(
+      bundle.tasks,
+      bundle.taskDueReferenceIso,
+      bundle.mineAssigneeKey ?? "",
+    );
+    return {
+      ...scoped,
+      watchingCount: all.watchingCount,
+      createdByMeCount: all.createdByMeCount,
+    };
   }, [assigneeFilteredTasks, bundle]);
 
   const assigneeFilterLabel = useMemo(() => {
@@ -239,9 +256,9 @@ export function TasksPortfolio() {
           createModalOpen={false}
           dataSource={dataSource}
         />
-        <div className="grid gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-[88px] animate-pulse rounded-2xl bg-skeleton md:h-[100px]" />
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-8 w-28 animate-pulse rounded-lg bg-skeleton" />
           ))}
         </div>
         <div className="h-[420px] animate-pulse rounded-2xl bg-skeleton" />
@@ -327,7 +344,11 @@ export function TasksPortfolio() {
       </CrmDialog>
 
       <div className={cn("flex flex-col gap-[length:var(--ds-studio-stack)] transition-opacity", refreshing && "opacity-65")}>
-        <TasksSummaryStrip summary={filteredSummary ?? bundle.summary} />
+        <TasksSummaryStrip
+          summary={filteredSummary ?? bundle.summary}
+          activePreset={quickPreset}
+          onPreset={setQuickPreset}
+        />
 
         <TasksDirectory
           tasks={bundle.tasks}
@@ -339,6 +360,8 @@ export function TasksPortfolio() {
           onSelectedAssigneesChange={handleAssigneesChange}
           periodLabel={subtitle}
           onStatusChange={handleStatusChange}
+          quickPreset={quickPreset}
+          onQuickPresetChange={setQuickPreset}
         />
         {moveError ?
           <p className="rounded-lg border border-agency-bad-border bg-agency-bad-soft px-4 py-3 font-sans text-[13px] text-agency-bad">

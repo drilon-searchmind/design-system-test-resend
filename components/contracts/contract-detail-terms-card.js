@@ -87,6 +87,14 @@ export function ContractDetailTermsCard({ contract }) {
               <dt className="text-fg-soft">Varsel opsigelse</dt>
               <dd className="mt-1 tabular-nums text-[13px] text-fg">{contract.noticeDays} kalenderdage</dd>
             </div>
+            <div>
+              <dt className="text-fg-soft">Betalingsbetingelser</dt>
+              <dd className="mt-1 font-sans text-[13px] text-fg">
+                {typeof contract.paymentTerms === "string" && contract.paymentTerms.trim() ?
+                  contract.paymentTerms.trim()
+                : "—"}
+              </dd>
+            </div>
             <div className="sm:col-span-2">
               <dt className="text-fg-soft">Faktureringsrytme</dt>
               <dd className="mt-1 font-sans text-[13px] leading-snug text-fg-muted">

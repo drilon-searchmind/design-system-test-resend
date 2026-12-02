@@ -52,6 +52,7 @@ export async function POST(req) {
       value: typeof body?.value === "number" ? body.value : undefined,
       currency: typeof body?.currency === "string" ? body.currency : undefined,
       noticeDays: typeof body?.noticeDays === "number" ? body.noticeDays : undefined,
+      paymentTerms: typeof body?.paymentTerms === "string" ? body.paymentTerms : undefined,
       documentBodyMd: typeof body?.documentBodyMd === "string" ? body.documentBodyMd : undefined,
       contactEmail: typeof body?.contactEmail === "string" ? body.contactEmail : undefined,
       startDate: typeof body?.startDate === "string" ? body.startDate : undefined,

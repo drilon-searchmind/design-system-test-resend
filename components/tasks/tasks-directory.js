@@ -45,9 +45,13 @@ import { cn } from "@/lib/utils";
 const TASKS_FILTER_SCOPE = "tasks-directory";
 
 /** @param {unknown} v */
-const validateScope = (v) => (v === "all" || v === "open" || v === "overdue" ? v : null);
+const validateScope = (v) =>
+  v === "all" || v === "open" || v === "overdue" || v === "done" || v === "high" || v === "watching" ?
+    v
+  : null;
 /** @param {unknown} v */
-const validateSort = (v) => (v === "due" || v === "prio" || v === "title" ? v : null);
+const validateSort = (v) =>
+  v === "due" || v === "prio" || v === "title" || v === "created" ? v : null;
 /** @param {unknown} v */
 const validateDensity = (v) => (v === "list" || v === "cards" ? v : null);
 
@@ -115,6 +119,11 @@ function TaskTableRow({ row, teamById, deptById, taskDueReferenceIso, showBorder
         <div className="flex flex-wrap items-center gap-2">
           <div className="font-sans text-[13px] font-medium leading-snug text-fg">{row.title}</div>
           {taskIsSubTaskRow(row) ? <TaskSubtaskBadge compact /> : null}
+          {!taskIsSubTaskRow(row) && typeof row.subTaskCount === "number" && row.subTaskCount > 0 ?
+            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 font-sans text-[10px] font-semibold tabular-nums text-fg-muted">
+              {row.subTaskDoneCount ?? 0}/{row.subTaskCount} del
+            </span>
+          : null}
         </div>
         {taskIsSubTaskRow(row) && row.parentTaskTitle ?
           <div className="mt-0.5 line-clamp-1 font-sans text-[10px] text-fg-quiet">Under {row.parentTaskTitle}</div>
@@ -237,6 +246,8 @@ function TaskTableRow({ row, teamById, deptById, taskDueReferenceIso, showBorder
  *   periodLabel?: string;
  *   headingId?: string;
  *   toolbarTitle?: string;
+ *   quickPreset?: string;
+ *   onQuickPresetChange?: (preset: string) => void;
  * }} props
  */
 export function TasksDirectory({
@@ -251,13 +262,27 @@ export function TasksDirectory({
   periodLabel = "",
   headingId = "tasks-directory-heading",
   toolbarTitle = "Alle opgaver",
+  quickPreset,
+  onQuickPresetChange,
 }) {
   const [q, setQ] = useState("");
   const [scopeFilter, setScopeFilter] = usePersistedState(
-    "crm:tasks:scope:v1",
-    /** @type {"all" | "open" | "overdue"} */ ("all"),
+    "crm:tasks:scope:v2",
+    /** @type {"all" | "open" | "overdue" | "done" | "high" | "watching"} */ ("all"),
     { validate: validateScope },
   );
+
+  useEffect(() => {
+    if (typeof quickPreset === "string" && quickPreset && quickPreset !== scopeFilter) {
+      if (validateScope(quickPreset)) setScopeFilter(/** @type {any} */ (quickPreset));
+    }
+  }, [quickPreset]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** @param {typeof scopeFilter} next */
+  function applyScope(next) {
+    setScopeFilter(next);
+    onQuickPresetChange?.(next);
+  }
   const [sort, setSort] = usePersistedState("crm:tasks:sort:v1", "due", { validate: validateSort });
   const [density, setDensity] = usePersistedState("crm:tasks:density:v1", "list", { validate: validateDensity });
   const [filterRules, setFilterRules] = useState(
@@ -349,6 +374,7 @@ export function TasksDirectory({
   );
 
   const filtered = useMemo(() => {
+    const mine = String(mineAssigneeKey ?? "").trim();
     let list = tasks.filter((t) => {
       const ql = q.trim().toLowerCase();
       if (
@@ -359,9 +385,25 @@ export function TasksDirectory({
       ) {
         return false;
       }
+
+      if (scopeFilter === "watching") {
+        if (!mine || t.createdByMemberKey !== mine) return false;
+        if (taskIsDone(t.status)) return false;
+        const ids =
+          Array.isArray(t.assigneeIds) && t.assigneeIds.length ?
+            t.assigneeIds
+          : t.assigneeId ?
+            [t.assigneeId]
+          : [];
+        if (!ids.length || ids.includes(mine)) return false;
+        return true;
+      }
+
       if (!taskMatchesAssigneeFilter(t, selectedAssignees)) return false;
       if (scopeFilter === "open" && taskIsDone(t.status)) return false;
       if (scopeFilter === "overdue" && !taskIsOverdue(t, taskDueReferenceIso)) return false;
+      if (scopeFilter === "done" && !taskIsDone(t.status)) return false;
+      if (scopeFilter === "high" && (taskIsDone(t.status) || t.priority !== "high")) return false;
       return true;
     });
 
@@ -379,11 +421,32 @@ export function TasksDirectory({
           taskPriorityRank(/** @type {'high'|'medium'|'low'} */ (b.priority))
         );
       if (sort === "title") return a.title.localeCompare(b.title, "da");
+      if (sort === "created") {
+        const ac = typeof tCreated(a) === "string" ? tCreated(a) : "";
+        const bc = typeof tCreated(b) === "string" ? tCreated(b) : "";
+        return bc.localeCompare(ac);
+      }
       return 0;
     });
 
     return list;
-  }, [q, selectedAssignees, scopeFilter, sort, tasks, taskDueReferenceIso, filterRules, taskAccessors, filterFields]);
+  }, [
+    q,
+    selectedAssignees,
+    scopeFilter,
+    sort,
+    tasks,
+    taskDueReferenceIso,
+    filterRules,
+    taskAccessors,
+    filterFields,
+    mineAssigneeKey,
+  ]);
+
+  /** @param {{ createdAt?: string }} t */
+  function tCreated(t) {
+    return typeof t.createdAt === "string" ? t.createdAt : "";
+  }
 
   const groupedByStatus = useMemo(() => {
     /** @type {Map<string, typeof filtered>} */
@@ -409,7 +472,11 @@ export function TasksDirectory({
     <section className="tally-panel overflow-hidden" aria-labelledby={headingId}>
       <div className="flex flex-col gap-3 border-b border-border px-3 py-3 md:flex-row md:flex-wrap md:items-center md:gap-2 md:px-4">
         <h3 id={headingId} className="font-sans text-sm font-semibold text-fg">
-          {toolbarTitle}
+          {scopeFilter === "watching" ?
+            "Følger · oprettet af mig"
+          : scopeFilter === "done" ?
+            "Historik · lukkede opgaver"
+          : toolbarTitle}
         </h3>
         {periodLabel ?
           <span className="inline-flex h-[22px] items-center rounded-md border border-border bg-surface-muted px-2 text-[11px] font-medium capitalize text-fg-muted">
@@ -449,14 +516,32 @@ export function TasksDirectory({
 
             <PulseSegmentedControl
               size="sm"
-              active={scopeFilter}
-              onChange={(id) => setScopeFilter(/** @type {"all" | "open" | "overdue"} */ (id))}
+              active={
+                scopeFilter === "high" || scopeFilter === "watching" || scopeFilter === "done" ?
+                  "all"
+                : scopeFilter
+              }
+              onChange={(id) => applyScope(/** @type {"all" | "open" | "overdue"} */ (id))}
               tabs={[
                 { id: "all", label: "Alle status" },
                 { id: "open", label: "Åbne", count: openCount },
                 { id: "overdue", label: "Overskredet", count: overdueCount },
               ]}
             />
+
+            <label className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface-muted px-2 font-sans text-[12px] text-fg-muted">
+              <span className="sr-only">Sorter</span>
+              <select
+                value={sort}
+                onChange={(e) => setSort(/** @type {any} */ (e.target.value))}
+                className="bg-transparent font-sans text-[12px] text-fg outline-none"
+              >
+                <option value="due">Deadline</option>
+                <option value="prio">Prioritet</option>
+                <option value="title">Titel</option>
+                <option value="created">Oprettet</option>
+              </select>
+            </label>
           </div>
 
           <PulseSegmentedControl

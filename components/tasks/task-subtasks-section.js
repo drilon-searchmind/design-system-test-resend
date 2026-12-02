@@ -9,6 +9,7 @@ import { TasksCreateForm } from "@/components/tasks/tasks-create-form";
 import { taskHref } from "@/config/routes";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
+import { taskIsDone } from "@/lib/crm/task-utils";
 import { cn } from "@/lib/utils";
 
 const ADD_BUTTON_CLASS =
@@ -76,29 +77,20 @@ export function TaskSubtasksSection({
   );
 
   const hasSubTasks = subTasks.length > 0;
-
-  if (!hasSubTasks && !creating) {
-    if (readOnly) return null;
-    return (
-      <div>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          title={`Delopgaver arver kunde og prioritet fra «${parentTaskTitle}».`}
-          className={ADD_BUTTON_CLASS}
-        >
-          + Delopgave
-        </button>
-      </div>
-    );
-  }
+  const doneCount = subTasks.filter((s) => taskIsDone(s.status)).length;
 
   return (
     <section className="tally-panel p-3 md:p-4" aria-labelledby="task-subtasks-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="task-subtasks-heading" className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
-          {hasSubTasks ? `Delopgaver · ${subTasks.length}` : "Ny delopgave"}
-        </h2>
+        <div className="min-w-0">
+          <h2 id="task-subtasks-heading" className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
+            Delopgaver / checkliste
+            {hasSubTasks ? ` · ${doneCount}/${subTasks.length}` : ""}
+          </h2>
+          <p className="mt-1 font-sans text-[12px] leading-snug text-fg-muted">
+            Bryd opgaven ned i underpunkter (fx tech audit-steps). Status opdateres på hver delopgave.
+          </p>
+        </div>
         {!creating && !readOnly ?
           <button type="button" onClick={() => setCreating(true)} className={ADD_BUTTON_CLASS}>
             + Delopgave
@@ -130,26 +122,51 @@ export function TaskSubtasksSection({
       : null}
 
       {hasSubTasks ?
-        <ul className="mt-2 flex flex-col">
-          {subTasks.map((sub, index) => (
-            <li key={sub.id}>
-              <Link
-                href={taskHref(sub)}
-                className={cn(
-                  "flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-surface-muted",
-                  index < subTasks.length - 1 && "border-b border-border-soft",
-                )}
-              >
-                <span className="min-w-0 flex-1 truncate font-sans text-[13px] font-medium text-fg">{sub.title}</span>
-                <TaskStatusChip status={sub.status} className="shrink-0 scale-95" />
-                <span className="w-[72px] shrink-0 text-right font-sans text-[12px] tabular-nums text-fg-muted">
-                  {sub.dueDate ? formatIsoDateDa(sub.dueDate) : "—"}
-                </span>
-                <PulseIconChevronRight className="shrink-0 text-fg-quiet" />
-              </Link>
-            </li>
-          ))}
+        <ul className="mt-3 flex flex-col gap-1">
+          {subTasks.map((sub) => {
+            const done = taskIsDone(sub.status);
+            return (
+              <li key={sub.id}>
+                <Link
+                  href={taskHref(sub)}
+                  className={cn(
+                    "flex w-full min-w-0 items-center gap-3 rounded-lg border border-border-soft px-2.5 py-2 text-left transition-colors hover:bg-surface-muted",
+                    done && "opacity-70",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex size-4 shrink-0 items-center justify-center rounded border text-[10px]",
+                      done ?
+                        "border-agency-ok-border bg-agency-ok-soft text-agency-ok"
+                      : "border-border bg-canvas text-transparent",
+                    )}
+                  >
+                    ✓
+                  </span>
+                  <span
+                    className={cn(
+                      "min-w-0 flex-1 truncate font-sans text-[13px] font-medium text-fg",
+                      done && "line-through text-fg-muted",
+                    )}
+                  >
+                    {sub.title}
+                  </span>
+                  <TaskStatusChip status={sub.status} className="shrink-0 scale-95" />
+                  <span className="w-[72px] shrink-0 text-right font-sans text-[12px] tabular-nums text-fg-muted">
+                    {sub.dueDate ? formatIsoDateDa(sub.dueDate) : "—"}
+                  </span>
+                  <PulseIconChevronRight className="shrink-0 text-fg-quiet" />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
+      : !creating ?
+        <p className="mt-3 rounded-lg border border-dashed border-border-soft px-3 py-4 font-sans text-[12px] text-fg-quiet">
+          Ingen delopgaver endnu. Tilføj en checkliste, så teamet kan følge fremdrift på underpunkter.
+        </p>
       : null}
     </section>
   );
