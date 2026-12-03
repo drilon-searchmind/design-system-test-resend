@@ -4,12 +4,26 @@ import { connectDb } from "@/lib/db/mongoose";
 
 await connectDb();
 for (const t of STARTER_CONTRACT_TEMPLATES) {
-  const exists = await ContractTemplate.exists({ key: t.key });
-  if (exists) {
-    console.log("skip", t.key);
-    continue;
-  }
-  await ContractTemplate.create({ ...t, isDefault: false, active: true, isTest: false });
-  console.log("created", t.key);
+  const result = await ContractTemplate.findOneAndUpdate(
+    { key: t.key },
+    {
+      $set: {
+        name: t.name,
+        subject: t.subject,
+        emailBodyMd: t.emailBodyMd,
+        documentBodyMd: t.documentBodyMd,
+        defaultType: t.defaultType,
+        defaultNoticeDays: t.defaultNoticeDays,
+        active: true,
+      },
+      $setOnInsert: {
+        key: t.key,
+        isDefault: false,
+        isTest: false,
+      },
+    },
+    { upsert: true, returnDocument: "after" },
+  );
+  console.log(result.createdAt?.getTime() === result.updatedAt?.getTime() ? "created" : "updated", t.key);
 }
 process.exit(0);

@@ -24,6 +24,7 @@
     "sync-member-disciplines-dry-run": "node --env-file=.env scripts/run-sync-member-disciplines.mjs -- --dry-run",
     "backfill-user-is-admin": "node --env-file=.env scripts/run-backfill-user-is-admin.mjs",
     "seed-contract-templates": "node --env-file=.env scripts/run-seed-contract-templates.mjs",
+    "seed-test-meeting-draft": "node --env-file=.env scripts/seed-test-meeting-draft.mjs",
     "reset-demo": "node --env-file=.env scripts/run-reset-demo.mjs",
     "backup:clickup": "node --env-file=.env scripts/clickup-backup/backup.mjs --run",
     "backup:clickup:dry": "node --env-file=.env scripts/clickup-backup/backup.mjs"

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { StickyPageHeader } from "@/components/crm/sticky-page-header";
 import { notifyMeetingDraftsChanged } from "@/components/crm/use-meeting-drafts-count";
+import { MeetingDraftTaskSuggestions } from "@/components/kladder/meeting-draft-task-suggestions";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { routes } from "@/config/routes";
 import {
@@ -432,6 +433,12 @@ function DraftDetailPanel({ draft, onUpdated, onRemoved }) {
           {notice}
         </p>
       : null}
+
+      <MeetingDraftTaskSuggestions
+        draftId={draft.id}
+        clientId={clientId}
+        noteBody={body}
+      />
 
       {isDraft ?
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">

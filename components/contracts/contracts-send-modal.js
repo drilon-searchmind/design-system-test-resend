@@ -347,6 +347,7 @@ export function ContractsSendModal({
       html: renderContractDocumentHtml({
         title: label.trim() || t.name,
         clientName: previewClientName,
+        clientCvr: String(cvr ?? "").trim(),
         bodyMd: body,
       }),
     };

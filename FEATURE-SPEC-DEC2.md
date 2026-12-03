@@ -125,7 +125,7 @@ Tjekliste over det fra Dec 2 der **ikke** er færdigt (eller kun delvist). Opdat
 | # | Item | Status |
 | --- | --- | --- |
 | C1 | Kundemøde-noter fra Claude → CRM-log (redigerbar, redactable) | Done (`meeting_drafts`, `/kladder`, MCP) |
-| C2 | Action items → **kladder** til kundeansvarlig → godkend → opgaver | Ikke done |
+| C2 | Action items → **kladder** til kundeansvarlig → godkend → opgaver | Done (foreslå via Claude, tick-off + saml, opret) |
 | C3 | Menupunkt **Kladder** i Pulse med tæller-badge | Done (nav badge + topbar + kundebanner) |
 | C4 | Kundens hovedvisning: seneste **udgivne** mødeopdatering | Ikke done |
 | C5 | Ved færdig opgave: Claude skriver log fra kontoændringer + tid | Ikke done |

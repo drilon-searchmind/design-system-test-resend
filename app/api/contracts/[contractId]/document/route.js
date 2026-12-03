@@ -28,9 +28,11 @@ export async function GET(req, ctx) {
 
   const prospect = /** @type {Record<string, unknown> | undefined} */ (doc.prospect);
   let clientName = prospect?.name ? String(prospect.name) : "";
+  let clientCvr = prospect?.cvr ? String(prospect.cvr) : "";
   if (doc.clientId) {
-    const client = await Client.findById(doc.clientId).select("name").lean();
+    const client = await Client.findById(doc.clientId).select("name cvr").lean();
     if (client?.name) clientName = String(client.name);
+    if (client?.cvr) clientCvr = String(client.cvr);
   }
 
   const body =
@@ -53,7 +55,7 @@ export async function GET(req, ctx) {
   const title = doc.label ? String(doc.label) : "Aftale";
 
   if (req.nextUrl.searchParams.get("format") === "pdf") {
-    const pdf = await renderContractPdf({ title, clientName, bodyMd: body, signature });
+    const pdf = await renderContractPdf({ title, clientName, clientCvr, bodyMd: body, signature });
     const safe = title.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "aftale";
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
@@ -67,6 +69,7 @@ export async function GET(req, ctx) {
   const html = renderContractDocumentHtml({
     title,
     clientName,
+    clientCvr,
     bodyMd: body,
     signature,
     autoPrint: req.nextUrl.searchParams.get("print") === "1",
