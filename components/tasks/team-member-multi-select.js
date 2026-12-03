@@ -14,11 +14,19 @@ export const TEAM_MEMBER_UNASSIGNED_KEY = "__unassigned__";
 const POPOVER_SUPPORTED =
   typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
 
+/** @param {unknown} el */
+function isHtmlDialog(el) {
+  return (
+    typeof HTMLDialogElement !== "undefined" &&
+    el instanceof HTMLDialogElement
+  );
+}
+
 /** @param {HTMLElement | null} triggerEl */
 function resolveDialogPortalTarget(triggerEl) {
   if (!triggerEl || typeof document === "undefined") return document.body;
   const dialog = triggerEl.closest("dialog");
-  if (dialog instanceof HTMLDialogElement && dialog.open) return dialog;
+  if (isHtmlDialog(dialog) && dialog.open) return dialog;
   return document.body;
 }
 
@@ -64,7 +72,7 @@ export function TeamMemberMultiSelect({
   const menuRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const portalTargetRef = useRef(/** @type {HTMLElement | null} */ (null));
 
-  const useDialogPortal = menuPlacement === "portal" && !POPOVER_SUPPORTED && portalTarget instanceof HTMLDialogElement;
+  const useDialogPortal = menuPlacement === "portal" && !POPOVER_SUPPORTED && isHtmlDialog(portalTarget);
   const useInlineMenu = menuPlacement === "inline";
 
   const updateMenuPosition = useCallback(() => {
@@ -76,7 +84,7 @@ export function TeamMemberMultiSelect({
 
     if (useDialogPortal) {
       const container = portalTargetRef.current;
-      if (!(container instanceof HTMLDialogElement)) return;
+      if (!isHtmlDialog(container)) return;
       const dialogRect = container.getBoundingClientRect();
       let left = rect.right - dialogRect.left - width;
       left = Math.max(12, Math.min(left, dialogRect.width - width - 12));

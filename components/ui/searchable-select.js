@@ -87,11 +87,19 @@ function buildRows(options) {
   return out;
 }
 
+/** @param {unknown} el */
+function isHtmlDialog(el) {
+  return (
+    typeof HTMLDialogElement !== "undefined" &&
+    el instanceof HTMLDialogElement
+  );
+}
+
 /** @param {HTMLElement | null} triggerEl */
 function resolvePortalTarget(triggerEl) {
   if (!triggerEl || typeof document === "undefined") return document.body;
   const dialog = triggerEl.closest("dialog");
-  if (dialog instanceof HTMLDialogElement && dialog.open) return dialog;
+  if (isHtmlDialog(dialog) && dialog.open) return dialog;
   return document.body;
 }
 
@@ -183,7 +191,7 @@ export function SearchableSelect({
     return list;
   }, [allowEmpty, emptyOptionLabel, query, rows]);
 
-  const useDialogPortal = !POPOVER_SUPPORTED && portalTarget instanceof HTMLDialogElement;
+  const useDialogPortal = !POPOVER_SUPPORTED && isHtmlDialog(portalTarget);
 
   const updateMenuPosition = useCallback(() => {
     const el = triggerRef.current;
@@ -197,7 +205,7 @@ export function SearchableSelect({
 
     if (useDialogPortal) {
       const container = portalTargetRef.current;
-      if (!(container instanceof HTMLDialogElement)) return;
+      if (!isHtmlDialog(container)) return;
       const dialogRect = container.getBoundingClientRect();
       setMenuStyle({
         top: openUp ? rect.top - dialogRect.top - 4 : rect.bottom - dialogRect.top + 4,
