@@ -90,25 +90,26 @@
   /** DESIGN §10.6 — nominal sidebar rail width */
   --ds-sidebar-w: 220px;
 
-  --ds-canvas: #000000;
+  /* Charcoal canvas (not pure black) so elevated surfaces can read */
+  --ds-canvas: oklch(14% 0.012 258);
   --ds-fg: #f0f0f0;
   --ds-fg-muted: #a1a4a5;
   --ds-fg-soft: #82868e;
   --ds-fg-quiet: #595e66;
 
-  --ds-border: rgb(214 235 253 / 0.19);
-  --ds-border-muted: rgb(214 235 253 / 0.09);
-  --ds-border-soft: rgb(214 235 253 / 0.12);
-  --ds-border-pill: rgb(214 235 253 / 0.13);
-  --ds-border-drawer-soft: rgb(214 235 253 / 0.15);
-  --ds-border-hover: rgb(214 235 253 / 0.08);
+  --ds-border: rgb(214 235 253 / 0.22);
+  --ds-border-muted: rgb(214 235 253 / 0.12);
+  --ds-border-soft: rgb(214 235 253 / 0.15);
+  --ds-border-pill: rgb(214 235 253 / 0.16);
+  --ds-border-drawer-soft: rgb(214 235 253 / 0.18);
+  --ds-border-hover: rgb(214 235 253 / 0.12);
 
-  --ds-surface-muted: rgb(255 255 255 / 0.04);
-  --ds-surface-muted-strong: rgb(255 255 255 / 0.07);
-  --ds-surface-active: rgb(255 255 255 / 0.06);
-  --ds-surface-glass: rgb(255 255 255 / 0.03);
-  --ds-surface-card: rgb(0 0 0 / 0.4);
-  --ds-surface-header: rgb(0 0 0 / 0.85);
+  --ds-surface-muted: oklch(20% 0.014 258);
+  --ds-surface-muted-strong: oklch(24% 0.015 258);
+  --ds-surface-active: oklch(22% 0.014 258);
+  --ds-surface-glass: oklch(18% 0.013 258 / 0.88);
+  --ds-surface-card: oklch(18% 0.013 258);
+  --ds-surface-header: oklch(16% 0.012 258 / 0.92);
 
   --ds-edge-inset: inset 0 1px 0 0 rgb(176 199 217 / 0.045),
     inset 0 -1px 0 0 rgb(176 199 217 / 0.045);
@@ -122,7 +123,7 @@
       rgb(59 158 255 / 0.06),
       transparent 52%
     ),
-    linear-gradient(#000000, #000000);
+    linear-gradient(oklch(14% 0.012 258), oklch(14% 0.012 258));
 
   --ds-accent: #0081fd;
   --ds-accent-warning: #ffa057;
@@ -150,20 +151,20 @@
    */
   --agency-brand: oklch(72% 0.19 272);
   --agency-brand-hover: oklch(66% 0.21 272);
-  --agency-brand-soft: oklch(28% 0.07 272);
+  --agency-brand-soft: oklch(32% 0.08 272);
   --agency-brand-border: oklch(52% 0.11 272);
   --agency-brand-fg: oklch(98% 0.02 272);
 
   --agency-ok: oklch(72% 0.14 155);
-  --agency-ok-soft: oklch(22% 0.045 155);
+  --agency-ok-soft: oklch(28% 0.05 155);
   --agency-ok-border: oklch(48% 0.09 155);
 
   --agency-warn: oklch(78% 0.15 75);
-  --agency-warn-soft: oklch(26% 0.045 75);
+  --agency-warn-soft: oklch(30% 0.05 75);
   --agency-warn-border: oklch(52% 0.09 75);
 
   --agency-bad: oklch(68% 0.19 25);
-  --agency-bad-soft: oklch(22% 0.055 25);
+  --agency-bad-soft: oklch(28% 0.06 25);
   --agency-bad-border: oklch(46% 0.12 25);
 
   --agency-dep-seo: oklch(62% 0.16 255);
@@ -561,21 +562,21 @@ html[data-density="spacious"] {
   z-index: 1;
 }
 
-/** Dark Tally — default (DESIGN.md) */
+/** Dark Tally — default (DESIGN.md); charcoal ladder so cards separate from canvas */
 html[data-theme="dark"] [data-surface="marketing-tally"],
 html:not([data-theme]) [data-surface="marketing-tally"] {
   color-scheme: dark;
 
-  --tally-paper-0: #000000;
-  --tally-paper-1: oklch(14% 0.01 258);
-  --tally-paper-2: oklch(18% 0.012 258);
-  --tally-paper-3: oklch(22% 0.014 258);
+  --tally-paper-0: oklch(14% 0.012 258);
+  --tally-paper-1: oklch(18.5% 0.014 258);
+  --tally-paper-2: oklch(22.5% 0.015 258);
+  --tally-paper-3: oklch(27% 0.016 258);
   --tally-ink-0: #f0f0f0;
-  --tally-ink-1: #a1a4a5;
-  --tally-ink-2: #82868e;
-  --tally-ink-3: #595e66;
+  --tally-ink-1: #b0b3b5;
+  --tally-ink-2: #8e9299;
+  --tally-ink-3: #6a7078;
   --tally-accent: oklch(72% 0.19 272);
-  --tally-accent-tint: oklch(28% 0.07 272);
+  --tally-accent-tint: oklch(32% 0.08 272);
   --tally-companion: oklch(70% 0.12 145);
   --tally-success: oklch(72% 0.14 155);
   --tally-focus: oklch(72% 0.19 272);
@@ -586,19 +587,19 @@ html:not([data-theme]) [data-surface="marketing-tally"] {
   --ds-fg-soft: var(--tally-ink-2);
   --ds-fg-quiet: var(--tally-ink-3);
 
-  --ds-border: color-mix(in oklch, var(--tally-ink-0) 14%, transparent);
-  --ds-border-muted: color-mix(in oklch, var(--tally-ink-0) 8%, transparent);
-  --ds-border-soft: color-mix(in oklch, var(--tally-ink-0) 10%, transparent);
-  --ds-border-pill: color-mix(in oklch, var(--tally-ink-0) 14%, transparent);
-  --ds-border-drawer-soft: color-mix(in oklch, var(--tally-ink-0) 12%, transparent);
-  --ds-border-hover: color-mix(in oklch, var(--tally-ink-0) 16%, transparent);
+  --ds-border: color-mix(in oklch, var(--tally-ink-0) 18%, transparent);
+  --ds-border-muted: color-mix(in oklch, var(--tally-ink-0) 11%, transparent);
+  --ds-border-soft: color-mix(in oklch, var(--tally-ink-0) 13%, transparent);
+  --ds-border-pill: color-mix(in oklch, var(--tally-ink-0) 18%, transparent);
+  --ds-border-drawer-soft: color-mix(in oklch, var(--tally-ink-0) 15%, transparent);
+  --ds-border-hover: color-mix(in oklch, var(--tally-ink-0) 20%, transparent);
 
-  --ds-surface-muted: color-mix(in oklch, var(--tally-ink-0) 6%, transparent);
-  --ds-surface-muted-strong: color-mix(in oklch, var(--tally-ink-0) 10%, transparent);
-  --ds-surface-active: color-mix(in oklch, var(--tally-ink-0) 8%, transparent);
-  --ds-surface-glass: color-mix(in oklch, var(--tally-paper-0) 78%, transparent);
-  --ds-surface-card: color-mix(in oklch, var(--tally-paper-1) 92%, transparent);
-  --ds-surface-header: color-mix(in oklch, var(--tally-paper-0) 85%, transparent);
+  --ds-surface-muted: var(--tally-paper-2);
+  --ds-surface-muted-strong: var(--tally-paper-3);
+  --ds-surface-active: var(--tally-paper-2);
+  --ds-surface-glass: color-mix(in oklch, var(--tally-paper-1) 88%, transparent);
+  --ds-surface-card: var(--tally-paper-1);
+  --ds-surface-header: color-mix(in oklch, var(--tally-paper-1) 92%, transparent);
 
   --ds-edge-inset: none;
   --ds-shadow-inset-header: none;
@@ -627,25 +628,25 @@ html:not([data-theme]) [data-surface="marketing-tally"] {
   --ds-accent-green: var(--tally-success);
   --ds-accent-orange: var(--tally-companion);
 
-  --ds-skeleton: color-mix(in oklch, var(--tally-ink-0) 10%, transparent);
-  --ds-google-banner-bg: color-mix(in oklch, var(--tally-ink-0) 4%, transparent);
+  --ds-skeleton: color-mix(in oklch, var(--tally-ink-0) 12%, transparent);
+  --ds-google-banner-bg: var(--tally-paper-1);
 
   --agency-brand: oklch(72% 0.19 272);
   --agency-brand-hover: oklch(66% 0.21 272);
-  --agency-brand-soft: oklch(28% 0.07 272);
+  --agency-brand-soft: oklch(32% 0.08 272);
   --agency-brand-border: oklch(52% 0.11 272);
   --agency-brand-fg: oklch(98% 0.02 272);
 
   --agency-ok: oklch(72% 0.14 155);
-  --agency-ok-soft: oklch(22% 0.045 155);
+  --agency-ok-soft: oklch(28% 0.05 155);
   --agency-ok-border: oklch(48% 0.09 155);
 
   --agency-warn: oklch(78% 0.15 75);
-  --agency-warn-soft: oklch(26% 0.045 75);
+  --agency-warn-soft: oklch(30% 0.05 75);
   --agency-warn-border: oklch(52% 0.09 75);
 
   --agency-bad: oklch(68% 0.19 25);
-  --agency-bad-soft: oklch(22% 0.055 25);
+  --agency-bad-soft: oklch(28% 0.06 25);
   --agency-bad-border: oklch(46% 0.12 25);
 
   --agency-dep-seo: oklch(62% 0.16 255);
@@ -874,9 +875,14 @@ html[data-theme="light"] [data-surface="marketing-tally"] {
 
 [data-surface="marketing-tally"] .tally-panel {
   border-radius: 20px;
-  border: 1px solid color-mix(in oklch, var(--tally-ink-0) 14%, transparent);
-  background: var(--tally-paper-0);
+  border: 1px solid color-mix(in oklch, var(--tally-ink-0) 16%, transparent);
+  background: var(--tally-paper-1);
   box-shadow: none;
+}
+
+html[data-theme="light"] [data-surface="marketing-tally"] .tally-panel {
+  background: var(--tally-paper-0);
+  border-color: color-mix(in oklch, var(--tally-ink-0) 14%, transparent);
 }
 
 [data-surface="marketing-tally"] code,
