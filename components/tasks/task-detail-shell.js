@@ -65,6 +65,7 @@ function toFieldTask(row, fallbackId) {
     parentTaskId: typeof row.parentTaskId === "string" ? row.parentTaskId.trim() : "",
     parentTaskTitle: typeof row.parentTaskTitle === "string" ? row.parentTaskTitle : "",
     description: typeof row.description === "string" ? row.description : "",
+    closureSummary: typeof row.closureSummary === "string" ? row.closureSummary : "",
   };
 }
 

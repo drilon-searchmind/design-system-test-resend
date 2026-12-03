@@ -21,6 +21,10 @@ import {
   summarizeServiceLines,
 } from "@/lib/contracts/contract-services";
 import {
+  DEFAULT_PAYMENT_TERMS,
+  PAYMENT_TERMS_OPTIONS,
+} from "@/lib/contracts/payment-terms";
+import {
   buildContractVars,
   withAgreementDetails,
 } from "@/lib/contracts/contract-vars";
@@ -170,6 +174,7 @@ export function ContractsSendModal({
   const [renewalDate, setRenewalDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [noticeDays, setNoticeDays] = useState("");
+  const [paymentTerms, setPaymentTerms] = useState(DEFAULT_PAYMENT_TERMS);
   const [contactEmail, setContactEmail] = useState("");
 
   // Ny kunde
@@ -316,6 +321,7 @@ export function ContractsSendModal({
       signerName: contactName.trim() || "[Underskriver]",
       contractLabel: label.trim() || t.name,
       noticeDays: noticeDays.trim() || t.defaultNoticeDays,
+      paymentTerms: paymentTerms.trim() || DEFAULT_PAYMENT_TERMS,
       cvr: mode === "new" ? cvr.trim() : undefined,
       value: hasLines ? total : parseAmount(value),
       currency,
@@ -351,6 +357,7 @@ export function ContractsSendModal({
     mode,
     label,
     noticeDays,
+    paymentTerms,
     cvr,
     hasLines,
     total,
@@ -431,6 +438,7 @@ export function ContractsSendModal({
           renewalDate: renewalDate || undefined,
           endDate: endDate || undefined,
           noticeDays: Number.isFinite(noticeParsed) ? noticeParsed : undefined,
+          paymentTerms: paymentTerms.trim() || DEFAULT_PAYMENT_TERMS,
         }),
       });
       const data = await res.json();
@@ -473,6 +481,7 @@ export function ContractsSendModal({
     noticeDays,
     onSent,
     ownerMemberKey,
+    paymentTerms,
     renewalDate,
     endDate,
     startDate,
@@ -970,6 +979,45 @@ export function ContractsSendModal({
                     className={cn(INPUT_CLASS, "tabular-nums")}
                     placeholder={String(selectedTemplate?.defaultNoticeDays ?? 90)}
                   />
+                </Field>
+                <Field
+                  label="Betalingsbetingelser"
+                  hint="Indsættes i kontrakten via {{paymentTerms}}."
+                  className="sm:col-span-2"
+                >
+                  <select
+                    value={
+                      PAYMENT_TERMS_OPTIONS.some((o) => o.value === paymentTerms) ?
+                        paymentTerms
+                      : "__custom__"
+                    }
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === "__custom__") {
+                        setPaymentTerms((cur) =>
+                          PAYMENT_TERMS_OPTIONS.some((o) => o.value === cur) ? "" : cur,
+                        );
+                        return;
+                      }
+                      setPaymentTerms(v);
+                    }}
+                    className={INPUT_CLASS}
+                  >
+                    {PAYMENT_TERMS_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                    <option value="__custom__">Andet…</option>
+                  </select>
+                  {!PAYMENT_TERMS_OPTIONS.some((o) => o.value === paymentTerms) ?
+                    <input
+                      value={paymentTerms}
+                      onChange={(e) => setPaymentTerms(e.target.value)}
+                      className={cn(INPUT_CLASS, "mt-2")}
+                      placeholder="Fx Netto 21 dage"
+                    />
+                  : null}
                 </Field>
               </div>
             </Section>

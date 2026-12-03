@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils";
  *     isSubTask?: boolean;
  *     parentTaskId?: string;
  *     parentTaskTitle?: string;
+ *     subTaskCount?: number;
+ *     subTaskDoneCount?: number;
  *   };
  *   dueReferenceIso: string;
  *   departments?: Array<{ id: string; short?: string }>;
@@ -57,6 +59,11 @@ export function TaskGridCard({ row, dueReferenceIso, departments = [] }) {
           <div className="flex flex-wrap items-center gap-2">
             <div className="font-sans text-[13.5px] font-semibold leading-snug text-fg">{row.title}</div>
             {taskIsSubTaskRow(row) ? <TaskSubtaskBadge compact /> : null}
+            {!taskIsSubTaskRow(row) && typeof row.subTaskCount === "number" && row.subTaskCount > 0 ?
+              <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 font-sans text-[10px] font-semibold tabular-nums text-fg-muted">
+                {row.subTaskDoneCount ?? 0}/{row.subTaskCount} del
+              </span>
+            : null}
           </div>
           {taskIsSubTaskRow(row) && row.parentTaskTitle ?
             <p className="mt-1 font-sans text-[10px] text-fg-quiet">Under {row.parentTaskTitle}</p>

@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
  *     assigneeIds: string[];
  *     isSubTask: boolean;
  *     description: string;
+ *     closureSummary?: string;
  *   };
  *   mode: "demo" | "database";
  *   readOnly: boolean;
@@ -103,6 +104,15 @@ export function TaskDetailOverview({
           status={fieldStatus.description}
           onSave={(next) => onFieldSave("description", { description: next }, { description: next })}
         />
+
+        {typeof task.closureSummary === "string" && task.closureSummary.trim() ?
+          <section className="tally-panel p-3 md:p-4" aria-label="Lukkeresumé">
+            <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
+              AI-resume ved lukning
+            </h2>
+            <p className="mt-2 font-sans text-[13px] leading-relaxed text-fg-muted">{task.closureSummary}</p>
+          </section>
+        : null}
 
         {subTaskCreateContext ?
           <TaskSubtasksSection

@@ -1,11 +1,12 @@
 "use client";
 
 import { ClientPicklistOptions } from "@/components/crm/client-picklist-options";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { readRichTextEditorHtml, TaskRichTextEditor } from "@/components/tasks/task-rich-text-editor";
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
+import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { cn } from "@/lib/utils";
 
 /**
@@ -76,6 +77,43 @@ export function TasksCreateForm({
   const [status, setStatus] = useState("todo");
   const [billable, setBillable] = useState(/** @type {"yes" | "no"} */ ("yes"));
   const [estimateHours, setEstimateHours] = useState("");
+  const [loadWarning, setLoadWarning] = useState(/** @type {string | null} */ (null));
+  const [loadChecking, setLoadChecking] = useState(false);
+
+  useEffect(() => {
+    const due = dueDate.trim().slice(0, 10);
+    const keys = [...selectedAssignees];
+    if (!due || keys.length === 0) {
+      setLoadWarning(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void (async () => {
+        setLoadChecking(true);
+        try {
+          /** @type {string[]} */
+          const warnings = [];
+          for (const memberKey of keys.slice(0, 4)) {
+            const qs = databaseApiQuery({ memberKey, dueDate: due });
+            const res = await fetch(`/api/tasks/assignee-load?${qs}`, { cache: "no-store" });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) continue;
+            if (data?.overloaded && typeof data.warning === "string") warnings.push(data.warning);
+          }
+          if (!cancelled) setLoadWarning(warnings[0] ?? null);
+        } catch {
+          if (!cancelled) setLoadWarning(null);
+        } finally {
+          if (!cancelled) setLoadChecking(false);
+        }
+      })();
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [dueDate, selectedAssignees]);
 
   const applyTemplate = useCallback(
     (nextKey) => {
@@ -354,6 +392,14 @@ export function TasksCreateForm({
           </select>
         </label>
       </div>
+      {loadWarning ?
+        <p className="mt-3 rounded-lg border border-agency-warn-border bg-agency-warn-soft px-3 py-2 font-sans text-[12px] leading-snug text-agency-warn">
+          {loadChecking ? "Tjekker belastning… " : "Heads-up: "}
+          {loadWarning} Du kan stadig oprette opgaven.
+        </p>
+      : loadChecking ?
+        <p className="mt-3 font-sans text-[11px] text-fg-quiet">Tjekker belastning for ansvarlige…</p>
+      : null}
       {error ?
         <p className="mt-3 rounded-lg border border-agency-bad-border bg-agency-bad-soft px-3 py-2 font-sans text-[12px] text-agency-bad">
           {error}
