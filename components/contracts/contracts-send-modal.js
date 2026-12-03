@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { ClientPicklistOptions } from "@/components/crm/client-picklist-options";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useDataSource } from "@/components/crm/use-data-source";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import {
@@ -577,20 +577,21 @@ export function ContractsSendModal({
               >
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Kunde" required>
-                    <select
+                    <SearchableSelect
+                      options={clients.map((c) => ({
+                        value: c.mongoId,
+                        label: c.name,
+                        group: c.groupName,
+                      }))}
                       value={clientMongoId}
-                      onChange={(e) => setClientMongoId(e.target.value)}
-                      className={INPUT_CLASS}
-                    >
-                      <option value="">Vælg kunde…</option>
-                      <ClientPicklistOptions
-                        items={clients.map((c) => ({
-                          value: c.mongoId,
-                          label: c.name,
-                          group: c.groupName,
-                        }))}
-                      />
-                    </select>
+                      onChange={setClientMongoId}
+                      allowEmpty
+                      emptyOptionLabel="Vælg kunde…"
+                      searchPlaceholder="Søg kunde…"
+                      formatGroupLabel={(name) => `Kundegruppe · ${name}`}
+                      triggerClassName={INPUT_CLASS}
+                      aria-label="Kunde"
+                    />
                   </Field>
                   <Field label="Underskriver e-mail" hint="Valgfri — primær kontakt bruges ellers">
                     <input
@@ -651,32 +652,31 @@ export function ContractsSendModal({
                       </select>
                     </Field>
                     <Field label="Kundeansvarlig" hint="Valgfri">
-                      <select
+                      <SearchableSelect
+                        options={team.map((m) => ({ value: m.id, label: m.name }))}
                         value={ownerMemberKey}
-                        onChange={(e) => setOwnerMemberKey(e.target.value)}
-                        className={INPUT_CLASS}
-                      >
-                        <option value="">Ingen valgt</option>
-                        {team.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setOwnerMemberKey}
+                        allowEmpty
+                        emptyOptionLabel="Ingen valgt"
+                        searchPlaceholder="Søg…"
+                        triggerClassName={INPUT_CLASS}
+                        aria-label="Kundeansvarlig"
+                      />
                     </Field>
                     <Field label="Lead-kilde" required>
-                      <select
+                      <SearchableSelect
+                        options={LEAD_SOURCES.map((s) => ({
+                          value: s,
+                          label: LEAD_SOURCE_LABELS[s] ?? s,
+                        }))}
                         value={leadSource}
-                        onChange={(e) => setLeadSource(e.target.value)}
-                        className={INPUT_CLASS}
-                      >
-                        <option value="">Vælg lead-kilde…</option>
-                        {LEAD_SOURCES.map((s) => (
-                          <option key={s} value={s}>
-                            {LEAD_SOURCE_LABELS[s] ?? s}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setLeadSource}
+                        allowEmpty
+                        emptyOptionLabel="Vælg lead-kilde…"
+                        searchPlaceholder="Søg…"
+                        triggerClassName={INPUT_CLASS}
+                        aria-label="Lead-kilde"
+                      />
                     </Field>
                   </div>
                 </Section>
@@ -694,18 +694,16 @@ export function ContractsSendModal({
                       />
                     </Field>
                     <Field label="Titel" required>
-                      <select
+                      <SearchableSelect
+                        options={CONTRACT_SIGNER_TITLES.map((t) => ({ value: t, label: t }))}
                         value={contactTitleChoice}
-                        onChange={(e) => setContactTitleChoice(e.target.value)}
-                        className={INPUT_CLASS}
-                      >
-                        <option value="">Vælg titel…</option>
-                        {CONTRACT_SIGNER_TITLES.map((t) => (
-                          <option key={t} value={t}>
-                            {t}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setContactTitleChoice}
+                        allowEmpty
+                        emptyOptionLabel="Vælg titel…"
+                        searchPlaceholder="Søg…"
+                        triggerClassName={INPUT_CLASS}
+                        aria-label="Underskriver titel"
+                      />
                       {contactTitleChoice === CONTRACT_SIGNER_TITLE_OTHER ? (
                         <input
                           value={contactTitleOther}
@@ -745,27 +743,25 @@ export function ContractsSendModal({
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Skabelon">
-                  <select
+                  <SearchableSelect
+                    options={templates.map((t) => ({ value: t.id, label: t.name }))}
                     value={templateId}
-                    onChange={(e) => {
-                      setTemplateId(e.target.value);
-                      const t = templates.find((x) => x.id === e.target.value);
+                    onChange={(next) => {
+                      setTemplateId(next);
+                      const t = templates.find((x) => x.id === next);
                       if (t) setType(t.defaultType);
                     }}
-                    className={INPUT_CLASS}
+                    placeholder={
+                      templates.length === 0 ?
+                        dataSource === "demo" ? "Kræver database-kilde"
+                        : "Indlæser…"
+                      : "Vælg skabelon…"
+                    }
+                    searchPlaceholder="Søg skabelon…"
+                    triggerClassName={INPUT_CLASS}
                     disabled={templates.length === 0}
-                  >
-                    {templates.length === 0 ? (
-                      <option value="">
-                        {dataSource === "demo" ? "Kræver database-kilde" : "Indlæser…"}
-                      </option>
-                    ) : null}
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                    aria-label="Kontraktskabelon"
+                  />
                 </Field>
                 <Field label="Aftaletype">
                   <select
@@ -985,14 +981,17 @@ export function ContractsSendModal({
                   hint="Indsættes i kontrakten via {{paymentTerms}}."
                   className="sm:col-span-2"
                 >
-                  <select
+                  <SearchableSelect
+                    options={[
+                      ...PAYMENT_TERMS_OPTIONS,
+                      { value: "__custom__", label: "Andet…" },
+                    ]}
                     value={
                       PAYMENT_TERMS_OPTIONS.some((o) => o.value === paymentTerms) ?
                         paymentTerms
                       : "__custom__"
                     }
-                    onChange={(e) => {
-                      const v = e.target.value;
+                    onChange={(v) => {
                       if (v === "__custom__") {
                         setPaymentTerms((cur) =>
                           PAYMENT_TERMS_OPTIONS.some((o) => o.value === cur) ? "" : cur,
@@ -1001,15 +1000,10 @@ export function ContractsSendModal({
                       }
                       setPaymentTerms(v);
                     }}
-                    className={INPUT_CLASS}
-                  >
-                    {PAYMENT_TERMS_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                    <option value="__custom__">Andet…</option>
-                  </select>
+                    searchPlaceholder="Søg…"
+                    triggerClassName={INPUT_CLASS}
+                    aria-label="Betalingsbetingelser"
+                  />
                   {!PAYMENT_TERMS_OPTIONS.some((o) => o.value === paymentTerms) ?
                     <input
                       value={paymentTerms}

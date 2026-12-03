@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { ClientPicklistOptions } from "@/components/crm/client-picklist-options";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { TaskFieldStatusHint } from "@/components/tasks/task-detail-inline-fields";
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatHoursCompactDa, formatHoursDecimalDa, formatIsoDateDa } from "@/lib/crm/format-da";
 import { taskDaysUntilDue, taskIsOverdue } from "@/lib/crm/task-utils";
 import { cn } from "@/lib/utils";
@@ -333,20 +333,24 @@ export function TaskDetailProperties({
       <PropertyCell label={task.isSubTask ? "Kunde (arvet)" : "Kunde"} status={fieldStatus.client} className="col-span-2">
         {readOnly || task.isSubTask ?
           <ReadOnlyValue>{task.clientName || "—"}</ReadOnlyValue>
-        : <select
+        : <SearchableSelect
+            options={
+              hasClientOption ? clientsPicklist : [
+                { value: task.clientId, label: task.clientName || "—" },
+                ...clientsPicklist,
+              ]
+            }
             value={task.clientId}
             aria-label="Kunde"
-            onChange={(e) => {
-              const slug = e.target.value;
+            onChange={(slug) => {
               if (!slug) return;
               const label = clientsPicklist.find((c) => c.value === slug)?.label ?? task.clientName;
               void onSave("client", { clientSlug: slug }, { clientId: slug, clientName: label });
             }}
-            className={INLINE_CONTROL}
-          >
-            {!hasClientOption ? <option value={task.clientId}>{task.clientName || "—"}</option> : null}
-            <ClientPicklistOptions items={clientsPicklist} />
-          </select>
+            searchPlaceholder="Søg kunde…"
+            formatGroupLabel={(name) => `Kundegruppe · ${name}`}
+            triggerClassName={INLINE_CONTROL}
+          />
         }
       </PropertyCell>
 
@@ -380,22 +384,18 @@ export function TaskDetailProperties({
       <PropertyCell label="Disciplin" status={fieldStatus.dept}>
         {readOnly ?
           <ReadOnlyValue>{deptName}</ReadOnlyValue>
-        : <select
+        : <SearchableSelect
+            options={departments.map((d) => ({ value: d.id, label: d.name }))}
             value={deptKey}
             aria-label="Disciplin"
-            onChange={(e) => {
-              const next = e.target.value;
+            onChange={(next) => {
               void onSave("dept", { departmentKey: next || null }, { dept: next || "—" });
             }}
-            className={INLINE_CONTROL}
-          >
-            <option value="">—</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+            allowEmpty
+            emptyOptionLabel="—"
+            searchPlaceholder="Søg disciplin…"
+            triggerClassName={INLINE_CONTROL}
+          />
         }
       </PropertyCell>
 

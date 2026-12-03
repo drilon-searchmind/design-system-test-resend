@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { cn } from "@/lib/utils";
 
@@ -158,18 +159,27 @@ export function QuickEditPopover({
               <label key={f.name} className="flex flex-col gap-1 font-sans text-[11px] text-fg-soft">
                 {f.label}
                 {f.type === "select" ?
-                  <select
-                    className={inputCls}
-                    value={values[f.name] ?? ""}
-                    autoFocus={i === 0}
-                    onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-                  >
-                    {(f.options ?? []).map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                  (f.options ?? []).length > 5 ?
+                    <SearchableSelect
+                      options={f.options ?? []}
+                      value={values[f.name] ?? ""}
+                      onChange={(v) => setValues((prev) => ({ ...prev, [f.name]: v }))}
+                      searchPlaceholder="Søg…"
+                      triggerClassName={inputCls}
+                      aria-label={f.label}
+                    />
+                  : <select
+                      className={inputCls}
+                      value={values[f.name] ?? ""}
+                      autoFocus={i === 0}
+                      onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                    >
+                      {(f.options ?? []).map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
                 : <input
                     className={cn(inputCls, f.type === "number" && "tabular-nums")}
                     type={f.type === "number" ? "text" : (f.type ?? "text")}

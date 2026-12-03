@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { IconUser, IconUsers } from "@/components/crm/icons";
 import { PulseIconChevronDown } from "@/components/pulse/pulse-icons";
+import { SEARCHABLE_SELECT_THRESHOLD } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 
 export const TEAM_MEMBER_UNASSIGNED_KEY = "__unassigned__";
@@ -52,6 +53,7 @@ export function TeamMemberMultiSelect({
   menuPlacement = "portal",
 }) {
   const [open, setOpen] = useState(false);
+  const [memberQuery, setMemberQuery] = useState("");
   const [portalTarget, setPortalTarget] = useState(/** @type {HTMLElement | null} */ (null));
   const [menuStyle, setMenuStyle] = useState(/** @type {{ top: number; left: number; width: number }} */ ({
     top: 0,
@@ -103,6 +105,14 @@ export function TeamMemberMultiSelect({
 
   const allKeys = useMemo(() => new Set(options.map((o) => o.id)), [options]);
 
+  const useMemberSearch = options.length > SEARCHABLE_SELECT_THRESHOLD;
+
+  const filteredOptions = useMemo(() => {
+    if (!useMemberSearch || !memberQuery.trim()) return options;
+    const q = memberQuery.trim().toLowerCase();
+    return options.filter((o) => o.name.toLowerCase().includes(q));
+  }, [memberQuery, options, useMemberSearch]);
+
   useEffect(() => {
     if (!open) return;
     if (!useInlineMenu) updateMenuPosition();
@@ -116,17 +126,22 @@ export function TeamMemberMultiSelect({
       }
     }
 
+    function closeMenu() {
+      setOpen(false);
+      setMemberQuery("");
+    }
+
     function onDoc(e) {
       const target = /** @type {Node} */ (e.target);
       if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
-      setOpen(false);
+      closeMenu();
     }
 
     function onScroll(e) {
       if (useInlineMenu) return;
       const target = e.target;
       if (target instanceof Node && menuRef.current?.contains(target)) return;
-      setOpen(false);
+      closeMenu();
     }
 
     document.addEventListener("mousedown", onDoc);
@@ -185,6 +200,7 @@ export function TeamMemberMultiSelect({
   function openMenu() {
     setOpen((v) => {
       const next = !v;
+      if (!next) setMemberQuery("");
       if (next && !useInlineMenu) {
         if (!POPOVER_SUPPORTED) {
           const target = resolveDialogPortalTarget(triggerRef.current);
@@ -199,6 +215,24 @@ export function TeamMemberMultiSelect({
 
   const menuBody = (
     <>
+      {useMemberSearch ?
+        <div className="mb-2 border-b border-border-soft px-1 pb-2">
+          <input
+            type="search"
+            value={memberQuery}
+            onChange={(e) => setMemberQuery(e.target.value)}
+            placeholder="Søg…"
+            autoComplete="off"
+            spellCheck={false}
+            className={cn(
+              "h-8 w-full rounded-md border border-border bg-surface-muted px-2.5",
+              "font-sans text-[12px] text-fg outline-none placeholder:text-fg-quiet",
+              "focus-visible:border-agency-brand-border focus-visible:ring-2 focus-visible:ring-agency-brand/35",
+            )}
+          />
+        </div>
+      : null}
+
       {showQuickActions ?
         <div className="mb-2 flex flex-wrap gap-1 border-b border-border-soft px-1 pb-2">
           <button
@@ -225,7 +259,7 @@ export function TeamMemberMultiSelect({
         role="listbox"
         aria-multiselectable="true"
       >
-        {options.map((member) => {
+        {filteredOptions.map((member) => {
           const checked = selected.has(member.id);
           const isMine = member.id === mineAssigneeKey;
           const isUnassigned = member.id === TEAM_MEMBER_UNASSIGNED_KEY;

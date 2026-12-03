@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PulseIconChevronDown, PulseIconChevronRight } from "@/components/pulse/pulse-icons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   MONTH_NAMES_DA,
   currentMonthSelection,
@@ -195,26 +196,18 @@ export function ReportPeriodPicker({
                     <PulseIconChevronRight className="rotate-180" size={12} />
                   </button>
 
-                  <div className="relative min-w-[5rem]">
-                    <select
-                      className={cn(
-                        "h-8 w-full appearance-none rounded-full border border-border bg-surface-muted pl-3 pr-8",
-                        "text-center text-[11px] font-semibold tabular-nums text-fg",
-                        "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-                      )}
-                      value={viewYear}
+                  <div className="min-w-[5.5rem]">
+                    <SearchableSelect
+                      options={years.map((y) => ({ value: String(y), label: String(y) }))}
+                      value={String(viewYear)}
+                      onChange={(v) => setViewYear(Number(v))}
+                      searchPlaceholder="Søg år…"
                       aria-label="År"
-                      onChange={(e) => setViewYear(Number(e.target.value))}
-                    >
-                      {years.map((y) => (
-                        <option key={y} value={y}>
-                          {y}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-fg-quiet">
-                      <PulseIconChevronDown size={10} />
-                    </span>
+                      triggerClassName={cn(
+                        "h-8 rounded-full border-border bg-surface-muted pl-3 pr-2",
+                        "justify-center text-center text-[11px] font-semibold tabular-nums",
+                      )}
+                    />
                   </div>
 
                   <button

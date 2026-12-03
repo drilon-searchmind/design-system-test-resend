@@ -3,7 +3,7 @@
 import { StickyPageHeader } from "@/components/crm/sticky-page-header";
 import { ReportPeriodPicker } from "@/components/crm/report-period-picker";
 import { IconClock } from "@/components/crm/icons";
-import { PulseIconChevronDown } from "@/components/pulse/pulse-icons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { TASK_DEMO_USER_ID } from "@/lib/crm/task-utils";
 import { formatReportPeriodSelectionSubtitle } from "@/lib/crm/report-period";
 import { TEAM } from "@/lib/crm/static-data";
@@ -81,25 +81,19 @@ export function TimePageHeader({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-end">
           <div className="flex flex-wrap items-center gap-2">
             {showMemberFilter ?
-              <label className="relative inline-flex items-center">
-                <span className="sr-only">Vis registreringer for</span>
-                <select
-                  value={memberFilter}
-                  onChange={(e) => onMemberFilterChange(e.target.value)}
-                  className="h-[26px] appearance-none rounded-md border border-border bg-surface-muted py-0 pl-2.5 pr-7 font-sans text-[11px] font-semibold text-fg outline-none transition-colors hover:border-agency-brand-border focus-visible:ring-2 focus-visible:ring-agency-brand"
-                >
-                  <option value={TIME_MEMBER_FILTER_ME}>Mine ({ownName})</option>
-                  <option value={TIME_MEMBER_FILTER_ALL}>Alle</option>
-                  {teamMembers.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
-                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-fg-quiet">
-                  <PulseIconChevronDown size={10} />
-                </span>
-              </label>
+              <SearchableSelect
+                className="w-[min(200px,50vw)]"
+                options={[
+                  { value: TIME_MEMBER_FILTER_ME, label: `Mine (${ownName})` },
+                  { value: TIME_MEMBER_FILTER_ALL, label: "Alle" },
+                  ...teamMembers.map((m) => ({ value: m.key, label: m.name })),
+                ]}
+                value={memberFilter}
+                onChange={onMemberFilterChange}
+                searchPlaceholder="Søg…"
+                triggerClassName="h-[26px] rounded-md border border-border bg-surface-muted py-0 pl-2.5 pr-2 font-sans text-[11px] font-semibold text-fg transition-colors hover:border-agency-brand-border"
+                aria-label="Vis registreringer for"
+              />
             : null}
 
             {typeof onOpenCreate === "function" ?

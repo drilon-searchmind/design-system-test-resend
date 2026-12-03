@@ -106,6 +106,7 @@ function OverviewSection({ id, title, children }) {
  *   onUngroupBrand?: (brandSlug: string) => Promise<void>;
  *   commercialLog?: Array<{ at: string; by: string; note: string; changes: Record<string, { from: number | null; to: number | null }> }>;
  *   latestActivity?: { at: string; kind: string; label: string } | null;
+ *   activityFeed?: import('@/lib/crm/client-activity').ClientActivityEvent[];
  *   onClientChanged?: () => void;
  * }} props `canEditKundeinfo` = database-tilstand (demo er skrivebeskyttet).
  */
@@ -132,6 +133,7 @@ export function ClientDetailTabbedBody({
   onUngroupBrand,
   commercialLog = [],
   latestActivity = null,
+  activityFeed = [],
   onClientChanged,
 }) {
   const { data: session } = useSession();
@@ -208,6 +210,7 @@ export function ClientDetailTabbedBody({
               />
               {!isGroup ?
                 <ClientDetailActivityStream
+                  activityFeed={activityFeed}
                   notes={notes}
                   latestActivity={latestActivity}
                   lastContactedAt={client.lastContactedAt}

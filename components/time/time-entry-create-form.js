@@ -1,8 +1,8 @@
 "use client";
 
-import { ClientPicklistOptions } from "@/components/crm/client-picklist-options";
 import { useCallback, useMemo, useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 
 function isoTodayLocal() {
@@ -153,46 +153,41 @@ export function TimeEntryCreateForm({
 
       <label className="flex flex-col gap-1">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Kunde</span>
-        <select
+        <SearchableSelect
           disabled={!billable}
+          options={clientsPicklist}
           value={billable ? clientSlug : ""}
-          onChange={(ev) => {
-            setClientSlug(ev.target.value);
+          onChange={(next) => {
+            setClientSlug(next);
             setTaskKey("");
           }}
-          className={cn(
-            "h-9 rounded-md border border-border bg-surface-muted px-2 font-sans text-[13px] text-fg",
-            "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-            !billable && "cursor-not-allowed opacity-55",
-          )}
-        >
-          <option value="">Vælg kunde…</option>
-          <ClientPicklistOptions items={clientsPicklist} />
-        </select>
+          allowEmpty
+          emptyOptionLabel="Vælg kunde…"
+          placeholder="Vælg kunde…"
+          searchPlaceholder="Søg kunde…"
+          formatGroupLabel={(name) => `Kundegruppe · ${name}`}
+          triggerClassName="bg-surface-muted"
+          aria-label="Kunde"
+        />
       </label>
 
       <label className="flex flex-col gap-1">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Afdeling</span>
-        <select
-          value={departmentKey}
-          onChange={(ev) => setDepartmentKey(ev.target.value)}
-          className={cn(
-            "h-9 rounded-md border border-border bg-surface-muted px-2 font-sans text-[13px] text-fg",
-            "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-          )}
-        >
-          <option value="">—</option>
-          {departments.map((d) => {
+        <SearchableSelect
+          options={departments.flatMap((d) => {
             const id = typeof d.id === "string" ? d.id : "";
-            if (!id) return null;
+            if (!id) return [];
             const name = typeof d.name === "string" ? d.name : id;
-            return (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            );
+            return [{ value: id, label: name }];
           })}
-        </select>
+          value={departmentKey}
+          onChange={setDepartmentKey}
+          allowEmpty
+          emptyOptionLabel="—"
+          searchPlaceholder="Søg afdeling…"
+          triggerClassName="bg-surface-muted"
+          aria-label="Afdeling"
+        />
         <span className="font-sans text-[10.5px] leading-snug text-fg-quiet">
           Udfyldes automatisk fra opgave eller din team-profil (discipliner) — gemmes også server-side hvis feltet står tomt.
         </span>
@@ -200,27 +195,20 @@ export function TimeEntryCreateForm({
 
       <label className="flex flex-col gap-1">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Opgave (valgfri)</span>
-        <select
+        <SearchableSelect
+          options={filteredTasks.map((t) => ({ value: t.value, label: t.label }))}
           value={taskKey}
           disabled={!billable}
-          onChange={(ev) => {
-            const next = ev.target.value;
+          onChange={(next) => {
             setTaskKey(next);
             if (next) applyDepartmentForTask(next);
           }}
-          className={cn(
-            "h-9 rounded-md border border-border bg-surface-muted px-2 font-sans text-[13px] text-fg",
-            "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-            !billable && "cursor-not-allowed opacity-55",
-          )}
-        >
-          <option value="">—</option>
-          {filteredTasks.map((t) => (
-            <option key={t.value || t.label} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
+          allowEmpty
+          emptyOptionLabel="—"
+          searchPlaceholder="Søg opgave…"
+          triggerClassName="bg-surface-muted"
+          aria-label="Opgave"
+        />
       </label>
 
       <label className="flex flex-col gap-1">

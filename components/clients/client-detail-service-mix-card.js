@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { routes } from "@/config/routes";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { agencyDeptColor } from "@/lib/crm/dept-tokens";
@@ -236,18 +237,17 @@ export function ClientDetailServiceMixCard({ client, canEdit = false, onSaved })
       {editing ?
         <div className="mt-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <SearchableSelect
+              options={addable.map((d) => ({ value: d.id, label: d.name }))}
               value={addKey}
-              onChange={(e) => setAddKey(e.target.value)}
-              className="h-9 rounded-lg border border-border bg-surface-muted px-3 text-[13px] text-fg"
-            >
-              <option value="">Tilføj service…</option>
-              {addable.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              onChange={setAddKey}
+              allowEmpty
+              emptyOptionLabel="Tilføj service…"
+              searchPlaceholder="Søg…"
+              triggerClassName="h-9 rounded-lg border border-border bg-surface-muted px-3 text-[13px] text-fg"
+              className="min-w-[min(220px,100%)]"
+              aria-label="Tilføj service"
+            />
             <button
               type="button"
               disabled={!addKey}

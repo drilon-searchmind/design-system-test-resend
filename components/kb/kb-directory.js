@@ -10,7 +10,6 @@ import { KbMultiSelectFilter, kbMatchesMultiFilter } from "@/components/kb/kb-mu
 import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
 import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
 import {
-  PulseIconChevronDown,
   PulseIconChevronRight,
   PulseIconGrid,
   PulseIconList,
@@ -25,12 +24,12 @@ import {
   kbDirectoryFilterFields,
 } from "@/lib/crm/advanced-filter";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
-import { KNOWLEDGE_SECTIONS } from "@/lib/crm/knowledge-data";
-import { getKnowledgeSectionById } from "@/lib/crm/knowledge-data";
+import { KNOWLEDGE_SECTIONS, getKnowledgeSectionById } from "@/lib/crm/knowledge-data";
+import { kbArticleSummary } from "@/lib/crm/knowledge-utils";
 import { cn } from "@/lib/utils";
 
 const GRID_LIST =
-  "grid-cols-[minmax(180px,2fr)_minmax(120px,0.9fr)_minmax(72px,0.45fr)_minmax(52px,0.35fr)_minmax(70px,0.5fr)_minmax(88px,0.6fr)_28px]";
+  "grid-cols-[minmax(220px,2.2fr)_minmax(120px,0.85fr)_minmax(100px,0.7fr)_minmax(64px,0.4fr)_minmax(88px,0.55fr)_minmax(56px,0.35fr)_28px]";
 
 /**
  * @param {{
@@ -38,7 +37,6 @@ const GRID_LIST =
  *   allArticles?: import("@/lib/crm/knowledge-utils").KnowledgeArticleView[];
  *   initialSectionId?: string;
  *   initialAuthorId?: string;
- *   compact?: boolean;
  *   headingId?: string;
  * }} props
  */
@@ -47,7 +45,6 @@ export function KbDirectory({
   allArticles,
   initialSectionId,
   initialAuthorId,
-  compact = false,
   headingId = "kb-directory-heading",
 }) {
   const pool = allArticles ?? articles;
@@ -84,15 +81,10 @@ export function KbDirectory({
   }, [pool]);
   const authorKeys = useMemo(() => new Set(authorOptions.map((a) => a.id)), [authorOptions]);
 
-  const {
-    q,
-    setQ,
-    filterRules,
-    setFilterRules,
-  } = useDirectoryFilters({ scope: "kb-directory" });
+  const { q, setQ, filterRules, setFilterRules } = useDirectoryFilters({ scope: "kb-directory" });
   const [publication, setPublication] = useState("all");
   const [sort, setSort] = useState("updated");
-  const [density, setDensity] = useState(compact ? "list" : "list");
+  const [density, setDensity] = useState("list");
   const [selectedSections, setSelectedSections] = useState(() =>
     initialSectionId && sectionKeys.has(initialSectionId) ? new Set([initialSectionId]) : new Set(sectionKeys),
   );
@@ -232,8 +224,8 @@ export function KbDirectory({
             active={density}
             onChange={setDensity}
             tabs={[
-              { id: "list", label: "", icon: () => <PulseIconList size={12} /> },
-              { id: "cards", label: "", icon: () => <PulseIconGrid size={12} /> },
+              { id: "list", label: "", icon: () => <PulseIconList size={12} />, title: "Liste" },
+              { id: "cards", label: "", icon: () => <PulseIconGrid size={12} />, title: "Kort" },
             ]}
           />
         </div>
@@ -256,56 +248,55 @@ export function KbDirectory({
           ))}
         </div>
       : <div className="overflow-x-auto overflow-y-visible">
-          <div className="min-w-[860px]">
+          <div className="min-w-[920px]">
             <div
               className={cn(
                 "grid gap-2 border-b border-border bg-surface-muted/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft md:px-4",
                 GRID_LIST,
               )}
             >
-              <button type="button" className="text-left" onClick={() => setSort("title")}>
-                Artikel {sort === "title" ? <PulseIconChevronDown className="inline opacity-70" /> : null}
+              <button type="button" className="text-left hover:text-fg" onClick={() => setSort("title")}>
+                Artikel
               </button>
               <span>Forfatter</span>
               <span>Sektion</span>
               <span>Status</span>
-              <button type="button" className="text-left" onClick={() => setSort("updated")}>
-                Opdat. {sort === "updated" ? <PulseIconChevronDown className="inline opacity-70" /> : null}
+              <button type="button" className="text-left hover:text-fg" onClick={() => setSort("updated")}>
+                Opdat.
               </button>
-              <button type="button" className="text-left" onClick={() => setSort("reading")}>
-                Min {sort === "reading" ? <PulseIconChevronDown className="inline opacity-70" /> : null}
+              <button type="button" className="text-left hover:text-fg" onClick={() => setSort("reading")}>
+                Min
               </button>
               <span />
             </div>
 
             {filtered.map((row, i) => {
               const section = getKnowledgeSectionById(row.sectionId);
+              const summary = kbArticleSummary(row, 120);
 
               return (
                 <Link
                   key={row.slug}
                   href={kbArticleHref(row.slug)}
                   className={cn(
-                    "grid w-full gap-2 px-3 py-2 text-left transition-colors hover:bg-surface-muted md:px-4 md:py-2.5",
+                    "grid w-full gap-2 px-3 py-2.5 text-left transition-colors hover:bg-surface-muted md:px-4",
                     GRID_LIST,
                     i < filtered.length - 1 && "border-b border-border-soft",
                   )}
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      {row.icon ?
-                        <span className="text-[13px]">{row.icon}</span>
-                      : null}
+                      {row.icon ? <span className="text-[13px]">{row.icon}</span> : null}
                       <span className="font-sans text-[13px] font-medium leading-snug text-fg">{row.title}</span>
                     </div>
-                    {!compact ?
-                      <div className="mt-0.5 line-clamp-1 font-sans text-[11px] text-fg-quiet">{row.summary}</div>
+                    {summary ?
+                      <div className="mt-0.5 line-clamp-1 font-sans text-[11px] text-fg-quiet">{summary}</div>
                     : null}
                   </div>
                   <div className="min-w-0">
                     <KbAuthorChip author={row.author} authorId={row.authorId} size="sm" />
                   </div>
-                  <span className="truncate text-[10px] font-medium text-fg-muted">{section?.name ?? "—"}</span>
+                  <span className="truncate text-[11px] font-medium text-fg-muted">{section?.name ?? "—"}</span>
                   <div>
                     {row.archived ?
                       <span className="inline-flex rounded border border-border bg-surface-muted px-1.5 py-0 text-[9px] font-semibold uppercase text-fg-muted">

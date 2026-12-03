@@ -3,6 +3,7 @@
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ALL_KNOWN_DEPARTMENTS } from "@/lib/crm/dept-keys";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { formatCurrency, formatIsoDateDa } from "@/lib/crm/format-da";
@@ -37,6 +38,16 @@ function currentMonth() {
 
 const UPSELL_OPTIONS = Object.entries(UPSELL_TYPES).filter(([, v]) => v.direction === "up");
 const DOWNSELL_OPTIONS = Object.entries(UPSELL_TYPES).filter(([, v]) => v.direction === "down");
+
+const UPSELL_TYPE_SELECT_OPTIONS = [
+  ...UPSELL_OPTIONS.map(([k, v]) => ({ value: k, label: v.label, group: "Opsalg" })),
+  ...DOWNSELL_OPTIONS.map(([k, v]) => ({ value: k, label: v.label, group: "Nedsalg" })),
+];
+
+const DEPARTMENT_SELECT_OPTIONS = ALL_KNOWN_DEPARTMENTS.map((d) => ({
+  value: d.id,
+  label: d.name,
+}));
 
 /**
  * Opsalg og nedsalg på kunden: historik + oprettelse.
@@ -170,26 +181,14 @@ export function ClientDetailUpsellsCard({ client, team = [], canEdit = false, on
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
               Type
-              <select
-                className={inputCls}
+              <SearchableSelect
+                options={UPSELL_TYPE_SELECT_OPTIONS}
                 value={draft.type}
-                onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value }))}
-              >
-                <optgroup label="Opsalg">
-                  {UPSELL_OPTIONS.map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v.label}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Nedsalg">
-                  {DOWNSELL_OPTIONS.map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v.label}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
+                onChange={(v) => setDraft((d) => ({ ...d, type: v }))}
+                searchPlaceholder="Søg…"
+                triggerClassName={inputCls}
+                aria-label="Opsalg- eller nedsalgstype"
+              />
               <span className="text-[10px] text-fg-quiet">
                 {UPSELL_TYPES[/** @type {keyof typeof UPSELL_TYPES} */ (draft.type)]?.hint}
               </span>
@@ -206,18 +205,16 @@ export function ClientDetailUpsellsCard({ client, team = [], canEdit = false, on
             </label>
             <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
               Afdeling (til rentabilitet)
-              <select
-                className={inputCls}
+              <SearchableSelect
+                options={DEPARTMENT_SELECT_OPTIONS}
                 value={draft.department}
-                onChange={(e) => setDraft((d) => ({ ...d, department: e.target.value }))}
-              >
-                <option value="">— ingen —</option>
-                {ALL_KNOWN_DEPARTMENTS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setDraft((d) => ({ ...d, department: v }))}
+                allowEmpty
+                emptyOptionLabel="— ingen —"
+                searchPlaceholder="Søg…"
+                triggerClassName={inputCls}
+                aria-label="Afdeling"
+              />
             </label>
             <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
               {isTemporaryUpsellType(draft.type) ? "Fra måned" : "Måned aftalen gælder for"}
@@ -244,14 +241,16 @@ export function ClientDetailUpsellsCard({ client, team = [], canEdit = false, on
             <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
               {draftingDownsell ? "Registreret af" : "Solgt af"}
               {team.length ?
-                <select className={inputCls} value={draft.soldByKey} onChange={(e) => pickSeller(e.target.value)}>
-                  <option value="">Vælg…</option>
-                  {team.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect
+                  options={team.map((m) => ({ value: m.id, label: m.name }))}
+                  value={draft.soldByKey}
+                  onChange={pickSeller}
+                  allowEmpty
+                  emptyOptionLabel="Vælg…"
+                  searchPlaceholder="Søg…"
+                  triggerClassName={inputCls}
+                  aria-label={draftingDownsell ? "Registreret af" : "Solgt af"}
+                />
               : <input
                   className={inputCls}
                   value={draft.soldBy}

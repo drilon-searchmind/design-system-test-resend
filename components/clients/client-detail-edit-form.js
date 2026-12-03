@@ -1,7 +1,9 @@
 "use client";
 
+import { useMemo } from "react";
 import { useSession } from "next-auth/react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   CHURN_REASON_LABELS,
   CHURN_REASONS,
@@ -28,6 +30,16 @@ const ALLOCATION_KEYS = ALL_KNOWN_DEPARTMENTS.map((d) => d.id);
 export function ClientDetailEditForm({ draft, onChange, team }) {
   const { data: session } = useSession();
   const isAdmin = session?.user?.isAdmin === true;
+
+  const teamOptions = useMemo(
+    () => team.map((m) => ({ value: m.id, label: m.name })),
+    [team],
+  );
+
+  const leadSourceOptions = useMemo(
+    () => LEAD_SOURCES.map((src) => ({ value: src, label: LEAD_SOURCE_LABELS[src] })),
+    [],
+  );
 
   /** @param {Partial<ClientEditDraft>} patch */
   function patchDraft(patch) {
@@ -144,18 +156,16 @@ export function ClientDetailEditForm({ draft, onChange, team }) {
             </select>
           </Field>
           <Field label="Account owner">
-            <select
+            <SearchableSelect
+              options={teamOptions}
               value={draft.ownerMemberKey}
-              onChange={(e) => setField("ownerMemberKey", e.target.value)}
-              className={clientEditInputClass}
-            >
-              <option value="">—</option>
-              {team.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setField("ownerMemberKey", v)}
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg…"
+              triggerClassName={clientEditInputClass}
+              aria-label="Account owner"
+            />
           </Field>
           <Field label="Sidst aktiv (label)">
             <input
@@ -250,18 +260,16 @@ export function ClientDetailEditForm({ draft, onChange, team }) {
             />
           </Field>
           <Field label="Lead source">
-            <select
+            <SearchableSelect
+              options={leadSourceOptions}
               value={draft.leadSource}
-              onChange={(e) => setField("leadSource", e.target.value)}
-              className={clientEditInputClass}
-            >
-              <option value="">—</option>
-              {LEAD_SOURCES.map((src) => (
-                <option key={src} value={src}>
-                  {LEAD_SOURCE_LABELS[src]}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setField("leadSource", v)}
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg…"
+              triggerClassName={clientEditInputClass}
+              aria-label="Lead source"
+            />
           </Field>
         </div>
       </div>
@@ -438,22 +446,20 @@ export function ClientDetailEditForm({ draft, onChange, team }) {
                 const deptLabel = dep ? `${dep.short} · ${dep.name}` : deptId;
                 return (
                   <Field key={deptId} label={deptLabel}>
-                    <select
+                    <SearchableSelect
+                      options={teamOptions}
                       value={draft.deptAssignees[deptId] ?? ""}
-                      onChange={(e) =>
+                      onChange={(v) =>
                         patchDraft({
-                          deptAssignees: { ...draft.deptAssignees, [deptId]: e.target.value },
+                          deptAssignees: { ...draft.deptAssignees, [deptId]: v },
                         })
                       }
-                      className={clientEditInputClass}
-                    >
-                      <option value="">— Ingen —</option>
-                      {team.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </select>
+                      allowEmpty
+                      emptyOptionLabel="— Ingen —"
+                      searchPlaceholder="Søg…"
+                      triggerClassName={clientEditInputClass}
+                      aria-label={`Ansvarlig ${deptLabel}`}
+                    />
                   </Field>
                 );
               })}

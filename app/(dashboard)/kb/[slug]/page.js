@@ -58,8 +58,8 @@ export default async function KnowledgeArticlePage({ params, searchParams }) {
           </div>
         </article>
         <div className="flex min-w-0 flex-col gap-[length:var(--ds-studio-stack)] lg:sticky lg:top-4">
-          <KbRelatedArticles articles={related} />
           <KbArticleMetaCard article={article} />
+          <KbRelatedArticles articles={related} />
         </div>
       </section>
     </main>

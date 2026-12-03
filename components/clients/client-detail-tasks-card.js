@@ -325,7 +325,7 @@ export function ClientDetailTasksCard({ tasks, clientLabel, team = [], departmen
 
       {sorted.length === 0 ?
         <p className="px-4 py-8 text-center text-[13px] text-fg-muted">Ingen opgaver for {clientLabel}.</p>
-      : <div className="overflow-x-auto">
+      : <div className="max-h-[800px] overflow-x-auto overflow-y-auto overscroll-contain">
           <div className="min-w-[900px]">
             {TABLE_HEAD}
             {sections.map((section) => (

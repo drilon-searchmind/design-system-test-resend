@@ -34,7 +34,10 @@ export function KbArticleMetaCard({ article, className }) {
           <dt className="text-fg-soft">Sektion</dt>
           <dd className="font-medium text-fg">
             {section ?
-              <Link href={{ pathname: routes.kb, query: { section: section.id } }} className="hover:text-agency-brand">
+              <Link
+                href={{ pathname: routes.kb, query: { section: section.id }, hash: "kb-directory" }}
+                className="hover:text-agency-brand"
+              >
                 {section.name}
               </Link>
             : article.sectionId || "—"}

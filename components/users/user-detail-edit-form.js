@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ACCESS_TIERS } from "@/lib/constants/access-tiers";
 import { ALL_KNOWN_DEPARTMENTS } from "@/lib/crm/dept-keys";
 import { cn } from "@/lib/utils";
@@ -113,18 +114,19 @@ export function UserDetailEditForm({ draft, onChange }) {
             />
           </Field>
           <Field label="Primær disciplin">
-            <select
+            <SearchableSelect
+              options={ALL_KNOWN_DEPARTMENTS.map((d) => ({
+                value: d.id,
+                label: `${d.name} (${d.short})`,
+              }))}
               value={draft.departmentKey}
-              onChange={(e) => setField("departmentKey", e.target.value)}
-              className={clientEditInputClass}
-            >
-              <option value="">—</option>
-              {ALL_KNOWN_DEPARTMENTS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({d.short})
-                </option>
-              ))}
-            </select>
+              onChange={(v) => setField("departmentKey", v)}
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg…"
+              triggerClassName={clientEditInputClass}
+              aria-label="Primær disciplin"
+            />
           </Field>
           <Field label="Avatar (initialer)">
             <input

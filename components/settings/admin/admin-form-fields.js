@@ -1,6 +1,7 @@
 "use client";
 
 import { PulseIconChevronDown } from "@/components/pulse/pulse-icons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 
 import { ColorTokenField } from "./color-token-field";
@@ -62,53 +63,79 @@ export function AdminFormFields({ fields, values, onChange, relationOptions, for
         }
 
         if (field.type === "select") {
+          const opts = field.options ?? [];
           return (
             <label key={field.name} className="flex flex-col gap-1.5">
               <FieldLabel field={field} />
-              <div className="relative">
-                <select
+              {opts.length > 5 ?
+                <SearchableSelect
                   id={id}
+                  options={opts}
                   value={String(value ?? "")}
-                  onChange={(e) => onChange(field.name, e.target.value)}
-                  className={cn(inputClass, "appearance-none pr-9")}
-                >
-                  {(field.options ?? []).map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-quiet">
-                  <PulseIconChevronDown size={12} />
-                </span>
-              </div>
+                  onChange={(v) => onChange(field.name, v)}
+                  searchPlaceholder="Søg…"
+                  triggerClassName={inputClass}
+                  aria-label={field.label}
+                />
+              : <div className="relative">
+                  <select
+                    id={id}
+                    value={String(value ?? "")}
+                    onChange={(e) => onChange(field.name, e.target.value)}
+                    className={cn(inputClass, "appearance-none pr-9")}
+                  >
+                    {opts.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-quiet">
+                    <PulseIconChevronDown size={12} />
+                  </span>
+                </div>
+              }
             </label>
           );
         }
 
         if (field.type === "relation") {
           const options = relationOptions[field.relation ?? ""] ?? [];
+          const relationSelectOptions = options.map((opt) => ({ value: opt._id, label: opt.label }));
           return (
             <label key={field.name} className="flex flex-col gap-1.5">
               <FieldLabel field={field} />
-              <div className="relative">
-                <select
+              {relationSelectOptions.length > 5 ?
+                <SearchableSelect
                   id={id}
+                  options={relationSelectOptions}
                   value={String(value ?? "")}
-                  onChange={(e) => onChange(field.name, e.target.value)}
-                  className={cn(inputClass, "appearance-none pr-9")}
-                >
-                  <option value="">— Vælg —</option>
-                  {options.map((opt) => (
-                    <option key={opt._id} value={opt._id}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-quiet">
-                  <PulseIconChevronDown size={12} />
-                </span>
-              </div>
+                  onChange={(v) => onChange(field.name, v)}
+                  allowEmpty
+                  emptyOptionLabel="— Vælg —"
+                  searchPlaceholder="Søg…"
+                  triggerClassName={inputClass}
+                  aria-label={field.label}
+                />
+              : <div className="relative">
+                  <select
+                    id={id}
+                    value={String(value ?? "")}
+                    onChange={(e) => onChange(field.name, e.target.value)}
+                    className={cn(inputClass, "appearance-none pr-9")}
+                  >
+                    <option value="">— Vælg —</option>
+                    {options.map((opt) => (
+                      <option key={opt._id} value={opt._id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-quiet">
+                    <PulseIconChevronDown size={12} />
+                  </span>
+                </div>
+              }
             </label>
           );
         }

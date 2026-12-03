@@ -63,7 +63,13 @@ export function ClientDetailNotesCard({
           compact
         />
       </div>
-      <ul className={compact ? "mt-2 flex flex-col gap-2 font-sans text-[12px]" : "mt-3 flex flex-col gap-3 font-sans text-sm"}>
+      <ul
+        className={
+          compact ?
+            "mt-2 flex max-h-[800px] flex-col gap-2 overflow-y-auto overscroll-contain font-sans text-[12px]"
+          : "mt-3 flex max-h-[800px] flex-col gap-3 overflow-y-auto overscroll-contain font-sans text-sm"
+        }
+      >
         {preview.length === 0 ? (
           <li className="rounded-lg border border-dashed border-border bg-surface-muted/30 px-3 py-4 text-center text-[12px] text-fg-muted">
             Ingen noter endnu.

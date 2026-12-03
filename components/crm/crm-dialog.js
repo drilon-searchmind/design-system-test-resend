@@ -41,7 +41,9 @@ export function CrmDialog({
       className={cn(
         "fixed left-1/2 top-1/2 z-[120] max-w-full -translate-x-1/2 -translate-y-1/2",
         maxWidthClass,
-        "tally-panel max-h-[min(92vh,920px)] overflow-hidden p-0",
+        // overflow-visible so portaled/absolute combobox menus aren't clipped;
+        // scrolling stays on the dialog's inner content wrappers.
+        "tally-panel max-h-[min(92vh,920px)] overflow-visible p-0",
         "backdrop:bg-fg/10 backdrop:backdrop-blur-[2px]",
         className,
       )}

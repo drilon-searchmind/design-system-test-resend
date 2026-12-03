@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { CrmHoverPopover } from "@/components/crm/crm-hover-popover";
 import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
@@ -455,22 +456,21 @@ export function TeamRosterDirectory({
                   </div>
                 </Link>
                 {canEditDept ? (
-                  <select
+                  <SearchableSelect
+                    options={departments.map((dep) => ({
+                      value: dep.id,
+                      label: `${dep.short} · ${dep.name}`,
+                    }))}
                     value={deptValue}
                     disabled={savingMemberId === r.member.id}
-                    title={deptTitle}
+                    onChange={(v) => void handleDeptAssign(r.member.id, v)}
+                    allowEmpty
+                    emptyOptionLabel="Ikke tildelt"
+                    searchPlaceholder="Søg…"
+                    triggerClassName={rosterDeptSelectClass}
                     aria-label={`Afdeling for ${r.member.name}`}
-                    onChange={(e) => void handleDeptAssign(r.member.id, e.target.value)}
-                    className={rosterDeptSelectClass}
-                    style={{ color: d?.color ?? "var(--ds-fg-muted)" }}
-                  >
-                    <option value="">Ikke tildelt</option>
-                    {departments.map((dep) => (
-                      <option key={dep.id} value={dep.id}>
-                        {dep.short} · {dep.name}
-                      </option>
-                    ))}
-                  </select>
+                    className="min-w-0"
+                  />
                 ) : (
                   <span
                     className="self-center text-[11px] font-semibold tabular-nums"

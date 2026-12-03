@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
 import { daysInMonth } from "@/lib/nps/settings-utils";
@@ -205,36 +206,36 @@ export function NpsSettingsPanel({ settings, onMutate, canEdit = false }) {
                   key={`${row.month}-${row.day}-${index}`}
                   className="flex flex-wrap items-center gap-2 rounded-xl border border-border-soft bg-surface-muted/40 px-3 py-2"
                 >
-                  <select
-                    disabled={!canEdit}
-                    value={row.month}
-                    onChange={(e) => {
+                  <SearchableSelect
+                    options={MONTH_OPTIONS.map((m) => ({
+                      value: String(m.value),
+                      label: m.label,
+                    }))}
+                    value={String(row.month)}
+                    onChange={(v) => {
                       setSaved(false);
-                      updateDate(index, "month", e.target.value);
+                      updateDate(index, "month", v);
                     }}
-                    className="h-8 min-w-[120px] rounded-md border border-border bg-surface-card px-2 text-[12px] text-fg"
-                  >
-                    {MONTH_OPTIONS.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
                     disabled={!canEdit}
-                    value={row.day}
-                    onChange={(e) => {
+                    searchPlaceholder="Søg…"
+                    triggerClassName="h-8 min-w-[120px] rounded-md border border-border bg-surface-card px-2 text-[12px] text-fg"
+                    aria-label="Måned for NPS-udsendelse"
+                  />
+                  <SearchableSelect
+                    options={Array.from({ length: maxDay }, (_, i) => {
+                      const d = i + 1;
+                      return { value: String(d), label: `${d}.` };
+                    })}
+                    value={String(row.day)}
+                    onChange={(v) => {
                       setSaved(false);
-                      updateDate(index, "day", e.target.value);
+                      updateDate(index, "day", v);
                     }}
-                    className="h-8 w-16 rounded-md border border-border bg-surface-card px-2 text-[12px] text-fg tabular-nums"
-                  >
-                    {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        {d}.
-                      </option>
-                    ))}
-                  </select>
+                    disabled={!canEdit}
+                    searchPlaceholder="Søg…"
+                    triggerClassName="h-8 w-16 rounded-md border border-border bg-surface-card px-2 text-[12px] text-fg tabular-nums"
+                    aria-label="Dag for NPS-udsendelse"
+                  />
                   {canEdit && draft.sendDates.length > 1 ?
                     <button
                       type="button"

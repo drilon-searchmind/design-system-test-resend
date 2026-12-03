@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { clientEditInputClass } from "@/components/clients/client-detail-edit-actions";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { INDUSTRY_OPTIONS, LEAD_SOURCE_LABELS, LEAD_SOURCES } from "@/lib/crm/client-utils";
 import { slugifyStableKey } from "@/lib/crm/slug-key";
 import { cn } from "@/lib/utils";
@@ -183,18 +184,16 @@ export function ClientsCreateForm({
         <h3 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Økonomi & ejerskab</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Account owner">
-            <select
+            <SearchableSelect
+              options={team.map((m) => ({ value: m.id, label: m.name }))}
               value={ownerMemberKey}
-              onChange={(e) => setOwnerMemberKey(e.target.value)}
-              className={clientEditInputClass}
-            >
-              <option value="">— Ingen —</option>
-              {team.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+              onChange={setOwnerMemberKey}
+              allowEmpty
+              emptyOptionLabel="— Ingen —"
+              searchPlaceholder="Søg…"
+              triggerClassName={clientEditInputClass}
+              aria-label="Account owner"
+            />
           </Field>
           <Field label="Retainer (beløb)">
             <input
@@ -222,14 +221,19 @@ export function ClientsCreateForm({
             <input type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} className={clientEditInputClass} />
           </Field>
           <Field label="Lead-kilde">
-            <select value={leadSource} onChange={(e) => setLeadSource(e.target.value)} className={clientEditInputClass}>
-              <option value="">—</option>
-              {LEAD_SOURCES.map((src) => (
-                <option key={src} value={src}>
-                  {LEAD_SOURCE_LABELS[src] ?? src}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              options={LEAD_SOURCES.map((src) => ({
+                value: src,
+                label: LEAD_SOURCE_LABELS[src] ?? src,
+              }))}
+              value={leadSource}
+              onChange={setLeadSource}
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg…"
+              triggerClassName={clientEditInputClass}
+              aria-label="Lead-kilde"
+            />
           </Field>
           <Field label="NPS-cyklus">
             <select value={npsInterval} onChange={(e) => setNpsInterval(e.target.value)} className={clientEditInputClass}>

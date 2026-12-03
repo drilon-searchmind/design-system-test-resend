@@ -13,6 +13,7 @@ import {
   saveFilterPresets,
 } from "@/lib/crm/filter-presets";
 import { PulseIconChevronDown } from "@/components/pulse/pulse-icons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 
 const PRESET_MENU_W = 280;
@@ -392,17 +393,27 @@ export function AdvancedFilterBar({
                       </div>
                     : null}
                     <div className="flex flex-wrap items-center gap-1.5">
-                    <select
-                      value={rule.field}
-                      onChange={(e) => updateRule(rule.id, { field: e.target.value })}
-                      className={selectCls}
-                    >
-                      {fields.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
+                    {fields.length > 5 ?
+                      <SearchableSelect
+                        options={fields.map((f) => ({ value: f.id, label: f.label }))}
+                        value={rule.field}
+                        onChange={(v) => updateRule(rule.id, { field: v })}
+                        searchPlaceholder="Søg…"
+                        triggerClassName={selectCls}
+                        aria-label="Filterfelt"
+                      />
+                    : <select
+                        value={rule.field}
+                        onChange={(e) => updateRule(rule.id, { field: e.target.value })}
+                        className={selectCls}
+                      >
+                        {fields.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
+                    }
                     <select
                       value={rule.op}
                       onChange={(e) =>
@@ -440,6 +451,20 @@ export function AdvancedFilterBar({
                               </option>
                             ))}
                           </select>
+                        : (field.options ?? []).length > 5 ?
+                          <SearchableSelect
+                            options={(field.options ?? []).map((o) => ({
+                              value: String(o.value),
+                              label: o.label,
+                            }))}
+                            value={rule.value == null ? "" : String(rule.value)}
+                            onChange={(v) => updateRule(rule.id, { value: v })}
+                            allowEmpty
+                            emptyOptionLabel="Vælg…"
+                            searchPlaceholder="Søg…"
+                            triggerClassName={selectCls}
+                            aria-label="Filterværdi"
+                          />
                         : <select
                             value={rule.value == null ? "" : String(rule.value)}
                             onChange={(e) => updateRule(rule.id, { value: e.target.value })}

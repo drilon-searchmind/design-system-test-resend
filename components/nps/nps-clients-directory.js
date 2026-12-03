@@ -13,6 +13,7 @@ import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-contro
 import { PulseSparkline } from "@/components/pulse/pulse-sparkline";
 import { routes } from "@/config/routes";
 import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { CrmHoverPopover } from "@/components/crm/crm-hover-popover";
 import { HealthChip } from "@/components/crm/health-chip";
 import { StatusChip } from "@/components/crm/status-chip";
@@ -711,19 +712,17 @@ function NpsRowActions({
           />
           NPS-udsendelse aktiv
         </label>
-        <select
+        <SearchableSelect
+          options={templates.map((t) => ({ value: t.id, label: t.name }))}
           value={row.templateId ?? ""}
+          onChange={onAssignTemplate}
           disabled={assigning}
-          onChange={(e) => onAssignTemplate(e.target.value)}
-          className="h-7 w-full rounded-md border border-border bg-surface-muted px-1.5 font-sans text-[10px] text-fg"
-        >
-          <option value="">Standard ({defaultTemplateId || "—"})</option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+          allowEmpty
+          emptyOptionLabel={`Standard (${defaultTemplateId || "—"})`}
+          searchPlaceholder="Søg skabelon…"
+          triggerClassName="h-7 w-full rounded-md border border-border bg-surface-muted px-1.5 font-sans text-[10px] text-fg"
+          aria-label="NPS-skabelon"
+        />
         <button
           type="button"
           disabled={sending || !canSendNow}
@@ -752,20 +751,17 @@ function NpsRowActions({
         />
         Send aktiv
       </label>
-      <select
+      <SearchableSelect
+        options={templates.map((t) => ({ value: t.id, label: t.name }))}
         value={row.templateId ?? ""}
+        onChange={onAssignTemplate}
         disabled={assigning}
-        onChange={(e) => onAssignTemplate(e.target.value)}
-        className="h-7 w-full min-w-0 rounded-md border border-border bg-surface-muted px-1.5 font-sans text-[10px] text-fg"
+        allowEmpty
+        emptyOptionLabel={`Standard (${defaultTemplateId || "—"})`}
+        searchPlaceholder="Søg skabelon…"
+        triggerClassName="h-7 w-full min-w-0 rounded-md border border-border bg-surface-muted px-1.5 font-sans text-[10px] text-fg"
         aria-label={`Skabelon for ${row.client.name}`}
-      >
-        <option value="">Standard ({defaultTemplateId || "—"})</option>
-        {templates.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </select>
+      />
       <button
         type="button"
         disabled={sending || !canSendNow}

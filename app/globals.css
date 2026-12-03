@@ -954,32 +954,72 @@ html[data-theme="light"] [data-surface="marketing-tally"] {
   pointer-events: none;
 }
 
-.kb-article-content h2 {
-  margin-top: 1.5rem;
-  margin-bottom: 0.5rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 1px solid var(--ds-border-soft);
+.kb-article-content {
+  color: var(--ds-fg);
+}
+
+.kb-article-content h2,
+.kb-article-content .kb-article-h2 {
+  margin-top: 1.75rem;
+  margin-bottom: 0.65rem;
+  scroll-margin-top: 6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ds-fg);
+}
+
+.kb-article-content h2:first-child,
+.kb-article-content .kb-article-h2:first-child {
+  margin-top: 0;
+}
+
+.kb-article-content h3,
+.kb-article-content .kb-article-h3 {
+  margin-top: 1.35rem;
+  margin-bottom: 0.4rem;
+  scroll-margin-top: 6rem;
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--ds-fg);
 }
 
-.kb-article-content h2:first-child {
-  margin-top: 0;
+.kb-article-content p {
+  margin: 0.85rem 0;
+  line-height: 1.7;
 }
 
-.kb-article-content p {
-  margin: 0.65rem 0;
+.kb-article-content p:first-child {
+  font-size: 1.05em;
 }
 
 .kb-article-content ul,
 .kb-article-content ol {
-  margin: 0.65rem 0;
-  padding-left: 1.35rem;
+  margin: 0.85rem 0;
+  padding-left: 1.4rem;
 }
 
 .kb-article-content li {
-  margin: 0.25rem 0;
+  margin: 0.35rem 0;
+  line-height: 1.65;
+}
+
+.kb-article-content a {
+  color: var(--agency-brand);
+  text-underline-offset: 2px;
+}
+
+.kb-article-content a:hover {
+  text-decoration: underline;
+}
+
+.kb-article-content strong,
+.kb-article-content b {
+  font-weight: 600;
+  color: var(--ds-fg);
 }
 
 /** Diagonal hatch for DisabledOverlay — inactive / preview regions */

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
 import { routes } from "@/config/routes";
@@ -276,20 +277,21 @@ export const TemplateDetailMongoPanel = forwardRef(function TemplateDetailMongoP
         </label>
         <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
           <span>Disciplin</span>
-          <select
+          <SearchableSelect
+            options={deptOptions
+              .filter((d) => d.id !== "")
+              .map((d) => ({ value: d.id, label: d.label }))}
             value={departmentKey === "—" ? "" : departmentKey}
-            onChange={(e) => setDepartmentKey(e.target.value)}
-            className={cn(
+            onChange={setDepartmentKey}
+            allowEmpty
+            emptyOptionLabel="—"
+            searchPlaceholder="Søg…"
+            triggerClassName={cn(
               "rounded-md border border-border bg-surface-muted px-3 py-2 font-sans text-[13px] text-fg",
               "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
             )}
-          >
-            {deptOptions.map((d) => (
-              <option key={d.id || "none"} value={d.id}>
-                {d.label}
-              </option>
-            ))}
-          </select>
+            aria-label="Disciplin"
+          />
         </label>
         <div className="flex flex-col gap-1.5 font-sans text-[12px] text-fg-muted">
           <span>Ansvarlige</span>

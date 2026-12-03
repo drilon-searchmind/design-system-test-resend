@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
 import { KbArticleRichEditor, readKbArticleEditorHtml } from "@/components/kb/kb-article-rich-editor";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { KbEmojiPicker } from "@/components/kb/kb-emoji-picker";
 import { routes, kbArticleHref } from "@/config/routes";
 import { KNOWLEDGE_SECTIONS } from "@/lib/crm/knowledge-data";
@@ -248,19 +249,17 @@ export function KbArticleForm({ mode, article, initialSectionId }) {
 
           <label className="flex flex-col gap-1 font-sans text-[11px] text-fg-muted">
             Sektion *
-            <select
-              required
+            <SearchableSelect
+              options={KNOWLEDGE_SECTIONS.map((s) => ({
+                value: s.id,
+                label: `${s.icon ? `${s.icon} ` : ""}${s.name}`,
+              }))}
               value={sectionId}
-              onChange={(e) => setSectionId(e.target.value)}
-              className="h-8 rounded-md border border-border bg-surface-card px-2 text-[13px] text-fg"
-            >
-              {KNOWLEDGE_SECTIONS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.icon ? `${s.icon} ` : ""}
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onChange={setSectionId}
+              searchPlaceholder="Søg…"
+              triggerClassName="h-8 rounded-md border border-border bg-surface-card px-2 text-[13px] text-fg"
+              aria-label="Artikel sektion"
+            />
           </label>
 
           <div className="flex flex-col gap-1 font-sans text-[11px] text-fg-muted">

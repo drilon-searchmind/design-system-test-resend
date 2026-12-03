@@ -1,11 +1,11 @@
 "use client";
 
-import { ClientPicklistOptions } from "@/components/crm/client-picklist-options";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { readRichTextEditorHtml, TaskRichTextEditor } from "@/components/tasks/task-rich-text-editor";
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { cn } from "@/lib/utils";
 
@@ -207,21 +207,16 @@ export function TasksCreateForm({
         {taskTemplatesForCreate.length > 0 ?
           <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted sm:col-span-2">
             <span>Skabelon (valgfri)</span>
-            <select
+            <SearchableSelect
+              options={taskTemplatesForCreate.map((t) => ({ value: t.key, label: t.title }))}
               value={templateKey}
-              onChange={(e) => applyTemplate(e.target.value)}
-              className={cn(
-                "rounded-md border border-border bg-surface-muted px-3 py-2 font-sans text-[13px] text-fg",
-                "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-              )}
-            >
-              <option value="">— Ingen (start forfra)</option>
-              {taskTemplatesForCreate.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.title}
-                </option>
-              ))}
-            </select>
+              onChange={applyTemplate}
+              allowEmpty
+              emptyOptionLabel="— Ingen (start forfra)"
+              searchPlaceholder="Søg skabelon…"
+              triggerClassName="bg-surface-muted"
+              aria-label="Skabelon"
+            />
             <span className="font-sans text-[11px] leading-snug text-fg-quiet">
               Udfylder titel, beskrivelse, disciplin, ansvarlige, tidstype, prioritet og deadline; du kan rette alt før
               oprettelse.
@@ -242,16 +237,16 @@ export function TasksCreateForm({
         {!isSubTaskCreate ?
           <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
             <span>Kunde *</span>
-            <select
+            <SearchableSelect
+              options={clientsPicklist}
               value={clientSlug}
-              onChange={(e) => setClientSlug(e.target.value)}
-              className={cn(
-                "rounded-md border border-border bg-surface-muted px-3 py-2 font-sans text-[13px] text-fg",
-                "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-              )}
-            >
-              <ClientPicklistOptions items={clientsPicklist} />
-            </select>
+              onChange={setClientSlug}
+              placeholder="Vælg kunde…"
+              searchPlaceholder="Søg kunde…"
+              formatGroupLabel={(name) => `Kundegruppe · ${name}`}
+              triggerClassName="bg-surface-muted"
+              aria-label="Kunde"
+            />
           </label>
         : (
           <p className="flex flex-col justify-end font-sans text-[12px] leading-snug text-fg-muted">
@@ -284,21 +279,16 @@ export function TasksCreateForm({
 
         <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
           <span>Afdeling</span>
-          <select
+          <SearchableSelect
+            options={departments.map((d) => ({ value: d.id, label: d.name }))}
             value={departmentKey}
-            onChange={(e) => setDepartmentKey(e.target.value)}
-            className={cn(
-              "rounded-md border border-border bg-surface-muted px-3 py-2 font-sans text-[13px] text-fg",
-              "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-            )}
-          >
-            <option value="">—</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+            onChange={setDepartmentKey}
+            allowEmpty
+            emptyOptionLabel="—"
+            searchPlaceholder="Søg afdeling…"
+            triggerClassName="bg-surface-muted"
+            aria-label="Afdeling"
+          />
         </label>
 
         <div className="flex flex-col gap-1.5 font-sans text-[12px] text-fg-muted">

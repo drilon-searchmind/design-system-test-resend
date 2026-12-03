@@ -23,7 +23,7 @@ import {
   clientGroupKey,
   normalizeGroupKey,
 } from "@/lib/crm/client-groups";
-import { demoClientActivity, demoClientTrends } from "@/lib/crm/client-activity";
+import { demoClientActivity, demoClientActivityFeed, demoClientTrends } from "@/lib/crm/client-activity";
 import { clientToEditDraft, editDraftToPatch } from "@/lib/crm/client-edit-utils";
 import { demoNoteItems } from "@/lib/crm/client-notes";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
@@ -210,9 +210,15 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
     const retainerHistory = demoGroupClient ? [] : (RETAINER_HISTORY[clientSlug] ?? []);
     const clientTasks = TASKS.filter((t) => demoBrandIds.includes(t.clientId));
     const demoTrends = demoClientTrends(demoClient, retainerHistory, lastMonths());
+    const demoNotesRaw = NOTES_BY_CLIENT[demoBrandIds[0]] ?? [];
     const demoActivity = demoClientActivity(demoClient, {
       tasks: clientTasks,
-      notes: NOTES_BY_CLIENT[demoBrandIds[0]] ?? [],
+      notes: demoNotesRaw,
+    });
+    const demoFeed = demoClientActivityFeed({
+      tasks: clientTasks,
+      notes: demoNotesRaw,
+      team: TEAM,
     });
 
     return (
@@ -258,6 +264,7 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
           infoMd={typeof demoClient.infoMd === "string" ? demoClient.infoMd : ""}
           canEditKundeinfo={false}
           latestActivity={demoActivity ?? null}
+          activityFeed={demoFeed}
         />
       </div>
     );
@@ -414,6 +421,11 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
               remote.latestActivity && typeof remote.latestActivity === "object" ?
                 /** @type {{ at: string; kind: string; label: string }} */ (remote.latestActivity)
               : null
+            }
+            activityFeed={
+              Array.isArray(remote.activityFeed) ?
+                /** @type {import('@/lib/crm/client-activity').ClientActivityEvent[]} */ (remote.activityFeed)
+              : []
             }
             onClientChanged={() => void loadRemote()}
             kundeinfoSaveUrl={isGroupPage ? apiBase : undefined}

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-import { PulseIconChevronDown } from "@/components/pulse/pulse-icons";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   CUSTOM_COLOR_TOKEN_VALUE,
   PRESET_COLOR_TOKENS,
@@ -74,28 +74,23 @@ export function ColorTokenField({ id, label, value, onChange, hint }) {
           aria-hidden
         />
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="relative">
-            <select
-              id={id}
-              value={mode}
-              onChange={(e) => handlePresetChange(e.target.value)}
-              className={cn(
-                "h-10 w-full appearance-none rounded-lg border border-border bg-surface-muted py-2 pl-3 pr-9",
-                "font-sans text-[13px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-              )}
-            >
-              <option value="">— Ingen farve —</option>
-              {PRESET_COLOR_TOKENS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label} · {p.value} · {p.sample}
-                </option>
-              ))}
-              <option value={CUSTOM_COLOR_TOKEN_VALUE}>Brugerdefineret token / farve…</option>
-            </select>
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-quiet">
-              <PulseIconChevronDown size={12} />
-            </span>
-          </div>
+          <SearchableSelect
+            id={id}
+            options={[
+              ...PRESET_COLOR_TOKENS.map((p) => ({
+                value: p.value,
+                label: `${p.label} · ${p.value} · ${p.sample}`,
+              })),
+              { value: CUSTOM_COLOR_TOKEN_VALUE, label: "Brugerdefineret token / farve…" },
+            ]}
+            value={mode}
+            onChange={handlePresetChange}
+            allowEmpty
+            emptyOptionLabel="— Ingen farve —"
+            searchPlaceholder="Søg farve…"
+            triggerClassName="h-10 bg-surface-muted"
+            aria-label={label}
+          />
 
           {mode && mode !== CUSTOM_COLOR_TOKEN_VALUE ? (
             <p className="text-[11px] tabular-nums text-fg-quiet">

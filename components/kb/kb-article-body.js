@@ -1,3 +1,4 @@
+import { extractHeadings } from "@/components/kb/kb-table-of-contents";
 import { cn } from "@/lib/utils";
 
 /**
@@ -6,43 +7,46 @@ import { cn } from "@/lib/utils";
  */
 export function KbArticleBody({ bodyMd, className }) {
   if (!bodyMd?.trim()) {
-    return <p className="font-sans text-[13px] text-fg-muted">Ingen brødtekst endnu.</p>;
+    return <p className="font-sans text-[15px] text-fg-muted">Ingen brødtekst endnu.</p>;
   }
 
   if (looksLikeHtml(bodyMd)) {
+    const withIds = injectHeadingIds(bodyMd);
     return (
       <div
-        className={cn("kb-article-content task-comment-body font-sans text-[14px] leading-relaxed text-fg-muted", className)}
-        dangerouslySetInnerHTML={{ __html: bodyMd }}
+        className={cn("kb-article-content font-sans text-[15px] leading-[1.7] text-fg", className)}
+        dangerouslySetInnerHTML={{ __html: withIds }}
       />
     );
   }
 
+  const headings = extractHeadings(bodyMd);
+  const headingQueue = [...headings];
   const blocks = parseKbMarkdown(bodyMd);
 
   return (
-    <div className={cn("font-sans text-[13px] leading-relaxed text-fg-muted", className)}>
+    <div className={cn("kb-article-content font-sans text-[15px] leading-[1.7] text-fg", className)}>
       {blocks.map((b, i) => {
-        if (b.type === "h2") {
+        if (b.type === "h2" || b.type === "h3") {
+          const next = headingQueue.shift();
+          const Tag = b.type;
           return (
-            <h2
+            <Tag
               key={i}
-              className="mt-8 border-b border-border-soft pb-2 font-sans text-[15px] font-semibold tracking-tight text-fg first:mt-0"
+              id={next?.id}
+              className={
+                b.type === "h2" ?
+                  "kb-article-h2 mt-8 scroll-mt-24 border-b border-border pb-2 text-[1.15rem] font-semibold tracking-tight text-fg first:mt-0"
+                : "kb-article-h3 mt-6 scroll-mt-24 text-[1rem] font-semibold text-fg"
+              }
             >
               {renderInline(b.text)}
-            </h2>
-          );
-        }
-        if (b.type === "h3") {
-          return (
-            <h3 key={i} className="mt-5 font-sans text-[13px] font-semibold text-fg">
-              {renderInline(b.text)}
-            </h3>
+            </Tag>
           );
         }
         if (b.type === "ul") {
           return (
-            <ul key={i} className="my-3 list-disc space-y-1.5 pl-5 text-[13px] text-fg-muted">
+            <ul key={i} className="my-3 list-disc space-y-1.5 pl-5 text-[15px] text-fg">
               {b.items.map((item, j) => (
                 <li key={j}>{renderInline(item)}</li>
               ))}
@@ -50,7 +54,7 @@ export function KbArticleBody({ bodyMd, className }) {
           );
         }
         return (
-          <p key={i} className="my-3 text-[13px] leading-relaxed text-fg-muted">
+          <p key={i} className="my-3.5 text-[15px] leading-[1.7] text-fg">
             {renderInline(b.text)}
           </p>
         );
@@ -64,19 +68,46 @@ function looksLikeHtml(text) {
   return /<(?:p|div|h[1-6]|ul|ol|li|br|strong|em|b|i|u)\b/i.test(text);
 }
 
+/** @param {string} html */
+function injectHeadingIds(html) {
+  const seen = new Map();
+  return html.replace(/<h([23])(\s[^>]*)?>([\s\S]*?)<\/h\1>/gi, (_, level, attrs = "", inner) => {
+    const text = inner.replace(/<[^>]+>/g, "").trim();
+    const base =
+      text
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 64) || "sektion";
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    const id = n === 1 ? base : `${base}-${n}`;
+    const cleanedAttrs = String(attrs).replace(/\s*id=(["']).*?\1/i, "");
+    return `<h${level}${cleanedAttrs} id="${id}">${inner}</h${level}>`;
+  });
+}
+
 /** @param {string} text */
 function renderInline(text) {
-  const parts = text.split(/(`[^`]+`)/g);
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
-      const inner = part.slice(1, -1);
       return (
         <code
           key={idx}
-          className="rounded border border-border-soft bg-surface-muted px-1 py-0.5 text-[11px] text-fg"
+          className="rounded border border-border-soft bg-surface-muted px-1 py-0.5 text-[0.85em] text-fg"
         >
-          {inner}
+          {part.slice(1, -1)}
         </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+      return (
+        <strong key={idx} className="font-semibold text-fg">
+          {part.slice(2, -2)}
+        </strong>
       );
     }
     return <span key={idx}>{part}</span>;

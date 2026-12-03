@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { KbAuthorChip } from "@/components/kb/kb-author-chip";
+import { KbTableOfContents } from "@/components/kb/kb-table-of-contents";
 import { kbArticleSummary } from "@/lib/crm/knowledge-utils";
 import { routes, kbArticleEditHref, kbArticleHref } from "@/config/routes";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
@@ -15,28 +16,26 @@ import { getKnowledgeSectionById } from "@/lib/crm/knowledge-data";
  */
 export function KbArticleHeader({ article, childArticles = [], summaryMissing = false }) {
   const section = getKnowledgeSectionById(article.sectionId);
-  const summary = kbArticleSummary(article, 300);
+  const summary = kbArticleSummary(article, 360);
 
   return (
-    <div className="flex flex-col gap-3 border-b border-border/70 pb-5">
+    <header className="flex flex-col gap-4 border-b border-border pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <nav aria-label="Brødkrummer" className="flex min-w-0 flex-wrap items-center gap-1 text-[11px] text-fg-quiet">
-          <Link href={routes.kb} className="text-fg-muted transition-colors hover:text-agency-brand">
+        <nav aria-label="Brødkrummer" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12px] text-fg-quiet">
+          <Link href={routes.kb} className="text-agency-brand hover:underline">
             Knowledge base
           </Link>
-          <span aria-hidden>/</span>
           {section ?
             <>
+              <span aria-hidden>/</span>
               <Link
-                href={{ pathname: routes.kb, query: { section: section.id } }}
-                className="text-fg-muted transition-colors hover:text-agency-brand"
+                href={{ pathname: routes.kb, query: { section: section.id }, hash: "kb-directory" }}
+                className="text-agency-brand hover:underline"
               >
                 {section.name}
               </Link>
-              <span aria-hidden>/</span>
             </>
           : null}
-          <span className="truncate text-fg-soft">{article.title}</span>
         </nav>
         <Link
           href={kbArticleEditHref(article.slug)}
@@ -54,7 +53,7 @@ export function KbArticleHeader({ article, childArticles = [], summaryMissing = 
 
       {summaryMissing ?
         <p className="rounded-lg border border-agency-warn-border bg-agency-warn-soft px-3 py-2 font-sans text-[12px] text-agency-warn">
-          <span className="font-semibold">Gemt uden resumé</span> — AI-resuméet kunne ikke laves lige nu. Åbn{" "}
+          <span className="font-semibold">Gemt uden resumé</span> — åbn{" "}
           <Link href={kbArticleEditHref(article.slug)} className="font-medium underline">
             Rediger
           </Link>{" "}
@@ -64,46 +63,54 @@ export function KbArticleHeader({ article, childArticles = [], summaryMissing = 
 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          {article.icon ?
-            <span className="text-xl">{article.icon}</span>
-          : null}
+          {article.icon ? <span className="text-xl">{article.icon}</span> : null}
           <h1 className="font-sans text-[22px] font-semibold tracking-tight text-fg md:text-[24px]">
             {article.title}
           </h1>
         </div>
         {summary ?
-          <p className="mt-2 max-w-prose font-sans text-[14px] leading-relaxed text-fg-muted">{summary}</p>
+          <p className="mt-2 max-w-prose font-sans text-[14px] leading-relaxed text-fg-muted">
+            {summary}
+          </p>
         : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-[11px] text-fg-muted">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border-soft py-3 text-[12px] text-fg-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span>Oprettet af</span>
           <KbAuthorChip author={article.author} authorId={article.authorId} size="md" />
         </span>
-        <span className="text-fg-quiet">·</span>
-        <span>Oprettet {formatIsoDateDa(article.createdAt)}</span>
-        <span className="text-fg-quiet">·</span>
+        <span aria-hidden className="text-fg-quiet">
+          ·
+        </span>
         <span>Opdateret {formatIsoDateDa(article.updatedAt)}</span>
-        <span className="text-fg-quiet">·</span>
+        <span aria-hidden className="text-fg-quiet">
+          ·
+        </span>
         <span>{article.readingMinutes} min læsning</span>
         {section ?
           <>
-            <span className="text-fg-quiet">·</span>
-            <span>{section.name}</span>
+            <span aria-hidden className="text-fg-quiet">
+              ·
+            </span>
+            <Link
+              href={{ pathname: routes.kb, query: { section: section.id }, hash: "kb-directory" }}
+              className="text-agency-brand hover:underline"
+            >
+              {section.name}
+            </Link>
           </>
         : null}
       </div>
 
       {childArticles.length > 0 ?
-        <nav className="rounded-xl border border-border-soft bg-surface-muted/40 px-3 py-2">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Underemner</p>
-          <ul className="mt-1.5 flex flex-wrap gap-2">
+        <nav aria-label="Underemner">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Underemner</p>
+          <ul className="mt-2 flex flex-wrap gap-2">
             {childArticles.map((child) => (
               <li key={child.slug}>
                 <Link
                   href={kbArticleHref(child.slug)}
-                  className="rounded-md border border-border bg-surface-card px-2 py-1 font-sans text-[11px] text-fg hover:border-agency-brand-border"
+                  className="rounded-md border border-border bg-surface-muted px-2.5 py-1 font-sans text-[12px] text-agency-brand hover:border-agency-brand-border"
                 >
                   {child.title}
                 </Link>
@@ -112,6 +119,8 @@ export function KbArticleHeader({ article, childArticles = [], summaryMissing = 
           </ul>
         </nav>
       : null}
-    </div>
+
+      <KbTableOfContents bodyMd={article.bodyMd} />
+    </header>
   );
 }

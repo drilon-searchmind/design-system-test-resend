@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useDataSource } from "@/components/crm/use-data-source";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { SERVICE_BILLING_OPTIONS } from "@/lib/contracts/contract-services";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { cn } from "@/lib/utils";
@@ -380,6 +381,25 @@ function BillingSelect({ value, onChange, disabled = false }) {
  */
 function DepartmentSelect({ value, departments, onChange, disabled = false }) {
   const known = !value || departments.some((d) => d.key === value);
+  const options = [
+    ...departments.map((d) => ({ value: d.key, label: d.name })),
+    ...(!known && value ? [{ value, label: value }] : []),
+  ];
+  if (options.length > 5) {
+    return (
+      <SearchableSelect
+        options={options}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+        allowEmpty
+        emptyOptionLabel="Ingen afdeling"
+        searchPlaceholder="Søg…"
+        triggerClassName={CELL_INPUT}
+        aria-label="Afdeling"
+      />
+    );
+  }
   return (
     <select
       value={value}

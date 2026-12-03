@@ -1,11 +1,11 @@
 "use client";
 
-import { ClientPicklistOptions } from "@/components/crm/client-picklist-options";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { routes } from "@/config/routes";
 import { getTimeEntryDemoDetail } from "@/lib/crm/time-entries-demo-bundle";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
@@ -422,54 +422,55 @@ export function TimeEntryDetailShell({ entryId, dataSource }) {
 
           <label className="flex flex-col gap-1 md:col-span-1">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Kunde</span>
-            <select
+            <SearchableSelect
               disabled={!editable || !billable}
+              options={clientsPick}
               value={billable ? clientSlug : ""}
-              onChange={(ev) => {
-                setClientSlug(ev.target.value);
+              onChange={(next) => {
+                setClientSlug(next);
                 setTaskKey("");
               }}
-              className={cn("h-9 rounded-md border border-border bg-surface-muted px-2 font-sans text-[13px]", !editable && "opacity-65")}
-            >
-              <option value="">—</option>
-              <ClientPicklistOptions items={clientsPick} />
-            </select>
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg kunde…"
+              formatGroupLabel={(name) => `Kundegruppe · ${name}`}
+              triggerClassName={cn("bg-surface-muted", !editable && "opacity-65")}
+              aria-label="Kunde"
+            />
           </label>
 
           <label className="flex flex-col gap-1 md:col-span-1">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Afdeling</span>
-            <select
+            <SearchableSelect
               disabled={!editable}
-              value={departmentKey}
-              onChange={(ev) => setDepartmentKey(ev.target.value)}
-              className={cn("h-9 rounded-md border border-border bg-surface-muted px-2 font-sans text-[13px]", !editable && "opacity-65")}
-            >
-              <option value="">—</option>
-              {departments.map((row) =>
+              options={departments.flatMap((row) =>
                 typeof row.id === "string" ?
-                  <option key={row.id} value={row.id}>
-                    {typeof row.name === "string" ? row.name : row.id}
-                  </option>
-                : null,
+                  [{ value: row.id, label: typeof row.name === "string" ? row.name : row.id }]
+                : [],
               )}
-            </select>
+              value={departmentKey}
+              onChange={setDepartmentKey}
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg afdeling…"
+              triggerClassName={cn("bg-surface-muted", !editable && "opacity-65")}
+              aria-label="Afdeling"
+            />
           </label>
 
           <label className="flex flex-col gap-1 md:col-span-2">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-soft">Opgave</span>
-            <select
+            <SearchableSelect
               disabled={!editable || !billable}
+              options={filteredTasks.map((t) => ({ value: t.value, label: t.label }))}
               value={taskKey}
-              onChange={(ev) => setTaskKey(ev.target.value)}
-              className={cn("h-9 rounded-md border border-border bg-surface-muted px-2 font-sans text-[13px]", !editable && "opacity-65")}
-            >
-              <option value="">—</option>
-              {filteredTasks.map((t) => (
-                <option key={`${t.value}`} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
+              onChange={setTaskKey}
+              allowEmpty
+              emptyOptionLabel="—"
+              searchPlaceholder="Søg opgave…"
+              triggerClassName={cn("bg-surface-muted", !editable && "opacity-65")}
+              aria-label="Opgave"
+            />
           </label>
 
           {!db ?

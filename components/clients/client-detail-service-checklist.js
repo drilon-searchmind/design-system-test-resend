@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { DEPARTMENTS } from "@/lib/crm/static-data";
 import { cn } from "@/lib/utils";
@@ -129,18 +130,17 @@ export function ClientDetailServiceChecklist({ client, team = [], canEdit = fals
                 <span className="font-sans text-[12px] font-semibold text-fg">{d.short ?? d.name}</span>
               </label>
               {on ?
-                <select
+                <SearchableSelect
+                  options={team.map((m) => ({ value: m.id, label: m.name }))}
                   value={assigneeSelectValue(d.id)}
                   disabled={!canEdit || busy || Boolean(client.isGroup)}
-                  onChange={(e) => void setAssignee(d.id, e.target.value)}
-                  className="h-8 rounded-lg border border-border bg-canvas px-2 font-sans text-[11px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-agency-brand"
-                >                  <option value="">Vælg ansvarlig…</option>
-                  {team.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => void setAssignee(d.id, v)}
+                  allowEmpty
+                  emptyOptionLabel="Vælg ansvarlig…"
+                  searchPlaceholder="Søg…"
+                  triggerClassName="h-8 rounded-lg border border-border bg-canvas px-2 font-sans text-[11px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-agency-brand"
+                  aria-label={`Ansvarlig ${d.short ?? d.name}`}
+                />
               : <p className="font-sans text-[10px] text-fg-quiet">Inaktiv</p>}
             </li>
           );
