@@ -285,11 +285,19 @@ export function ClientDetailEditForm({ draft, onChange, team }) {
               className={clientEditInputClass}
             />
           </Field>
-          <Field label="Opsagt">
+          <Field label="Opsagt den">
             <input
               type="date"
               value={draft.terminatedAt}
               onChange={(e) => setField("terminatedAt", e.target.value)}
+              className={clientEditInputClass}
+            />
+          </Field>
+          <Field label="Slutdato">
+            <input
+              type="date"
+              value={draft.serviceEndsAt}
+              onChange={(e) => setField("serviceEndsAt", e.target.value)}
               className={clientEditInputClass}
             />
           </Field>
@@ -339,13 +347,19 @@ export function ClientDetailEditForm({ draft, onChange, team }) {
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
           Leverance & NPS
         </h2>
+        <p className="mt-3 font-sans text-[12px] text-fg-quiet">
+          Tidsbudget afledes af MRR ÷ timepris (standard 1.200 kr/t). Sæt kun timepris-override
+          for legacy-aftaler (fx 1.000 kr/t).
+        </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Timebudget (t/md)">
+          <Field label="Timepris override (kr/t)">
             <input
               type="number"
-              step="0.1"
-              value={draft.hoursBudget}
-              onChange={(e) => setField("hoursBudget", e.target.value)}
+              step="1"
+              min="0"
+              placeholder="1200"
+              value={draft.hourlyRate}
+              onChange={(e) => setField("hourlyRate", e.target.value)}
               className={clientEditInputClass}
             />
           </Field>

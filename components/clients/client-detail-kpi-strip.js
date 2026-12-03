@@ -1,8 +1,16 @@
 "use client";
 
-import { parseQuickNumber, patchClient, QuickEditPopover } from "@/components/clients/client-quick-edit";
+import Link from "next/link";
+
+import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
 import { KpiTrendHover } from "@/components/crm/kpi-trend-hover";
 import { PulseKpiCard } from "@/components/pulse/pulse-kpi-card";
+import { routes } from "@/config/routes";
+import { DEPARTMENTS } from "@/lib/crm/static-data";
+import {
+  DEFAULT_HOURLY_COST_DKK,
+  resolveClientMargin,
+} from "@/lib/crm/margin-calc";
 import { formatCurrency, formatCurrencyCompact, formatPercent, formatHoursCompactDa } from "@/lib/crm/format-da";
 
 /**
@@ -16,7 +24,10 @@ import { formatCurrency, formatCurrencyCompact, formatPercent, formatHoursCompac
 
 /**
  * @param {{
- *   client: import('@/lib/crm/static-data').CLIENTS[number];
+ *   client: import('@/lib/crm/static-data').CLIENTS[number] & {
+ *     hoursByDept?: Record<string, number>;
+ *     hourlyRate?: number;
+ *   };
  *   timerLabel?: string;
  *   openTaskCount?: number;
  *   trends?: ClientKpiTrends | null;
@@ -29,11 +40,11 @@ export function ClientDetailKpiStrip({
   timerLabel = "Tid brugt",
   openTaskCount = 0,
   trends,
-  canEditRetainer = false,
-  onClientChanged,
 }) {
-  const marginTone =
-    client.monthlyProfitMargin < 0 ? "bad" : client.monthlyProfitMargin < 0.15 ? "warn" : "ok";
+  const calc = resolveClientMargin(client);
+  const margin = calc.margin ?? 0;
+  const marginTone = margin < 0 ? "bad" : margin < 0.15 ? "warn" : "ok";
+  const rate = calc.hourlyRate || DEFAULT_HOURLY_COST_DKK;
 
   const lastNps =
     client.npsHistory?.length > 0
@@ -43,35 +54,50 @@ export function ClientDetailKpiStrip({
     lastNps == null ? "brand" : lastNps >= 60 ? "ok" : lastNps >= 40 ? "warn" : "bad";
 
   const currency = client.currency ?? "DKK";
-  const baseRetainer = client.retainerBase ?? client.retainer ?? 0;
-  const contractRetainer = client.retainerFromContracts ?? 0;
+  const oneOff = client.oneOffWebAmount ?? 0;
+  const oneOffMonth = client.oneOffWebMonth ?? null;
   const formatMrr = (/** @type {number} */ v) => formatCurrencyCompact(v, currency);
   const formatHours = (/** @type {number} */ v) => `${formatHoursCompactDa(v)} t`;
+
+  const deptLabel = Object.fromEntries(
+    DEPARTMENTS.map((d) => [d.id, d.short ?? d.name]),
+  );
+  const hoursByDept = client.hoursByDept && typeof client.hoursByDept === "object" ? client.hoursByDept : {};
+  const deptRows = Object.entries(hoursByDept)
+    .filter(([, h]) => typeof h === "number" && h > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, h]) => ({
+      label: deptLabel[id] ?? (id === "andet" ? "Uden afdeling" : id),
+      value: formatHours(h),
+    }));
+
+  const budgetNote =
+    calc.budgetHours != null ?
+      `Tidsbudget (MRR ÷ ${rate.toLocaleString("da-DK")} kr/t): ${formatHours(calc.budgetHours)}. Margin starter konceptuelt på 100 % ved månedens start og falder med registreret tid.`
+    : "Margin starter konceptuelt på 100 % ved månedens start og falder med registreret tid.";
 
   return (
     <section className="grid gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-5">
       <KpiTrendHover title="MRR" points={trends?.mrr} format={formatMrr}>
-        <QuickEditPopover
-          title="Fast MRR retainer"
-          canEdit={canEditRetainer}
-          className="flex w-full"
-          triggerClassName="block w-full"
-          fields={[
-            { name: "retainerAmount", label: `Fast retainer (${currency}/md)`, type: "number" },
-            { name: "commercialNote", label: "Note (fx \"Opsalg: SEO-pakke\")" },
+        <CalcExplainPopover
+          title="Retainer (MRR)"
+          formula="fast retainer + signerede kontrakter"
+          rows={[
+            {
+              label: "Fast retainer",
+              value: formatCurrency(client.retainerBase ?? client.retainer ?? 0, currency),
+            },
+            {
+              label: "Fra kontrakter",
+              value: formatCurrency(client.retainerFromContracts ?? 0, currency),
+            },
           ]}
-          initialValues={{ retainerAmount: String(baseRetainer || ""), commercialNote: "" }}
-          hint={
-            contractRetainer > 0 ?
-              `Signerede kontrakter lægges oveni: ${formatCurrency(contractRetainer, currency)}/md.`
-            : "Ændringen logges i aftalehistorikken."
-          }
-          onSubmit={async (v) => {
-            const amount = parseQuickNumber(v.retainerAmount);
-            if (Number.isNaN(amount)) throw new Error("Ugyldigt beløb");
-            await patchClient(client.id, { retainerAmount: amount ?? 0, commercialNote: v.commercialNote });
-            onClientChanged?.();
+          result={{
+            label: "Samlet MRR",
+            value: `${formatCurrencyCompact(client.retainer, currency)} / md`,
           }}
+          note="Ændres via «Kontraktændring» — ikke frie beløbsfelter."
+          className="w-full"
         >
           <PulseKpiCard
             label="Retainer"
@@ -79,12 +105,79 @@ export function ClientDetailKpiStrip({
             tone="brand"
             className="w-full"
           />
-        </QuickEditPopover>
+        </CalcExplainPopover>
       </KpiTrendHover>
+
       <KpiTrendHover title={timerLabel} points={trends?.hours} format={formatHours}>
-        <PulseKpiCard label={timerLabel} value={formatHours(client.hoursThisMonth)} tone="brand" />
+        <CalcExplainPopover
+          title={timerLabel}
+          formula="Σ time entries (perioden) pr. ydelse"
+          rows={[
+            { label: "I alt", value: formatHours(client.hoursThisMonth) },
+            ...deptRows,
+          ]}
+          result={{ label: timerLabel, value: formatHours(client.hoursThisMonth) }}
+          note={
+            deptRows.length ?
+              "Hover viser fordeling pr. afdeling/ydelse. Klik for tidsregistrering."
+            : "Ingen afdelings-tag på registreringer endnu. Klik for tidsregistrering."
+          }
+          className="w-full"
+        >
+          <Link href={routes.time} className="block w-full">
+            <PulseKpiCard label={timerLabel} value={formatHours(client.hoursThisMonth)} tone="brand" className="w-full" />
+          </Link>
+        </CalcExplainPopover>
       </KpiTrendHover>
-      <PulseKpiCard label="Margin (md)" value={formatPercent(client.monthlyProfitMargin)} tone={marginTone} />
+
+      <CalcExplainPopover
+        title="Margin (md)"
+        formula="(retainer − timer × timepris) / retainer"
+        rows={[
+          { label: "Retainer", value: formatCurrencyCompact(calc.retainer, currency) },
+          { label: "Timer", value: formatHours(calc.hours) },
+          {
+            label: "Timepris",
+            value: `${rate.toLocaleString("da-DK")} kr/t${
+              client.hourlyRate != null && client.hourlyRate !== DEFAULT_HOURLY_COST_DKK ?
+                " (override)"
+              : ""
+            }`,
+          },
+          { label: "Tidsomkostning", value: formatCurrencyCompact(calc.timeCost, currency) },
+          ...(calc.budgetHours != null ?
+            [{ label: "Tidsbudget", value: formatHours(calc.budgetHours) }]
+          : []),
+        ]}
+        result={{ label: "Margin", value: formatPercent(margin) }}
+        note={`${budgetNote} Mål ved månedsslut: mindst tocifret, helst 20 %+.`}
+        className="w-full"
+      >
+        <PulseKpiCard label="Margin (md)" value={formatPercent(margin)} tone={marginTone} className="w-full" />
+      </CalcExplainPopover>
+
+      <CalcExplainPopover
+        title="Engangsbeløb (md)"
+        formula="oneOffWebAmount hvis oneOffWebMonth = valgt md"
+        rows={[
+          { label: "Engangssalg web", value: formatCurrency(oneOff, currency) },
+          {
+            label: "Mærket måned",
+            value: oneOffMonth ?? (oneOff > 0 ? "legacy / indeværende" : "—"),
+          },
+        ]}
+        result={{ label: "Engangs (denne md)", value: formatCurrencyCompact(oneOff, currency) }}
+        note="Femte KPI: månedens engangs. Beløbet er mærket med YYYY-MM og nulstilles i DB når den aktuelle rapportmåned ruller videre. Separate fra MRR."
+        className="w-full"
+      >
+        <PulseKpiCard
+          label="Engangs (md)"
+          value={oneOff > 0 ? formatCurrencyCompact(oneOff, currency) : "—"}
+          tone="brand"
+          className="w-full"
+        />
+      </CalcExplainPopover>
+
       <KpiTrendHover title="NPS" points={trends?.nps}>
         <PulseKpiCard
           label="Seneste NPS"
@@ -92,9 +185,8 @@ export function ClientDetailKpiStrip({
           tone={npsTone}
         />
       </KpiTrendHover>
-      <KpiTrendHover title="Nye opgaver pr. måned" points={trends?.tasksCreated}>
-        <PulseKpiCard label="Åbne opgaver" value={String(openTaskCount)} tone="brand" />
-      </KpiTrendHover>
+      {/* openTaskCount kept available for future 6th slot */}
+      <span className="sr-only">{openTaskCount} åbne opgaver</span>
     </section>
   );
 }

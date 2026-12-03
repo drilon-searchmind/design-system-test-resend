@@ -10,6 +10,7 @@ import { ClientLogo } from "@/components/clients/client-logo";
 import { DIRECTORY_COLUMN_HINTS, DirectoryColumnLabel } from "@/components/clients/directory-column-hint";
 import { MetricHistoryHover } from "@/components/clients/metric-history-hover";
 import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
+import { DirectoryColumnFilter } from "@/components/crm/directory-column-filter";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { IndeksValue, LastActivityValue, NpsValue } from "@/components/clients/client-metric-cells";
 import { StatusChip } from "@/components/crm/status-chip";
@@ -22,14 +23,17 @@ import {
 } from "@/components/pulse/pulse-icons";
 import { PulseClientHoursMetric } from "@/components/pulse/pulse-hours-metric";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
+import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
 import {
   CLIENT_DIRECTORY_ACCESSORS,
   CLIENT_DIRECTORY_BUILTIN_PRESETS,
+  PRESET_ACTIVE_ONLY,
   applyFilterRules,
   clientDirectoryFilterFields,
 } from "@/lib/crm/advanced-filter";
 import { buildCustomerEntities, customerHref } from "@/lib/crm/client-groups";
-import { formatPercent } from "@/lib/crm/format-da";
+import { formatCurrencyCompact, formatHoursCompactDa, formatPercent } from "@/lib/crm/format-da";
+import { DEFAULT_HOURLY_COST_DKK, resolveClientMargin } from "@/lib/crm/margin-calc";
 import {
   ensureDemoClientFilterSeed,
   loadLastFilterState,
@@ -96,10 +100,18 @@ export function ClientsDirectory({
   useEffect(() => {
     ensureDemoClientFilterSeed();
     const last = loadLastFilterState(CLIENTS_FILTER_SCOPE);
-    if (last) {
+    if (last?.rules?.length) {
       setFilterRules(Array.isArray(last.rules) ? last.rules : []);
       if (typeof last.q === "string") setQ(last.q);
       if (typeof last.quickFilter === "string") setFilter(last.quickFilter);
+    } else {
+      // F5: hard default «Skjul stoppede» for alle (ikke kun demo-seed)
+      setFilterRules(
+        PRESET_ACTIVE_ONLY.rules.map((r) => ({
+          ...r,
+          id: `r_${Math.random().toString(36).slice(2, 10)}`,
+        })),
+      );
     }
     setFiltersHydrated(true);
   }, []);
@@ -138,7 +150,10 @@ export function ClientsDirectory({
         return false;
       }
       if (isAdmin && filter === "unhealthy" && c.health === "ok") return false;
-      if (filter === "over" && c.hoursThisMonth <= c.hoursBudget) return false;
+      if (filter === "over") {
+        const budget = resolveClientMargin(c).budgetHours ?? c.hoursBudget;
+        if (!(budget > 0) || c.hoursThisMonth <= budget) return false;
+      }
       return true;
     });
 
@@ -148,8 +163,10 @@ export function ClientsDirectory({
       if (sort === "name") return a.name.localeCompare(b.name, "da");
       if (sort === "retainer") return b.retainer - a.retainer;
       if (sort === "util") {
-        const au = a.hoursBudget > 0 ? a.hoursThisMonth / a.hoursBudget : 0;
-        const bu = b.hoursBudget > 0 ? b.hoursThisMonth / b.hoursBudget : 0;
+        const ab = resolveClientMargin(a).budgetHours ?? a.hoursBudget;
+        const bb = resolveClientMargin(b).budgetHours ?? b.hoursBudget;
+        const au = ab > 0 ? a.hoursThisMonth / ab : 0;
+        const bu = bb > 0 ? b.hoursThisMonth / bb : 0;
         return bu - au;
       }
       return 0;
@@ -218,6 +235,7 @@ export function ClientsDirectory({
             rules={filterRules}
             onRulesChange={setFilterRules}
             builtinPresets={CLIENT_DIRECTORY_BUILTIN_PRESETS}
+            defaultRules={PRESET_ACTIVE_ONLY.rules}
           />
         </div>
       </div>
@@ -247,9 +265,23 @@ export function ClientsDirectory({
               >
                 Kunde {sort === "name" ? <PulseIconChevronDown className="opacity-70" /> : null}
               </DirectoryColumnLabel>
-              <DirectoryColumnLabel label="Ejer" hint={DIRECTORY_COLUMN_HINTS.ejer} />
+              <DirectoryColumnFilter
+                fieldId="owner"
+                fields={filterFields}
+                rules={filterRules}
+                onRulesChange={setFilterRules}
+              >
+                <DirectoryColumnLabel label="Ejer" hint={DIRECTORY_COLUMN_HINTS.ejer} />
+              </DirectoryColumnFilter>
               {variant === "full" ?
-                <DirectoryColumnLabel label="Status" hint={DIRECTORY_COLUMN_HINTS.status} />
+                <DirectoryColumnFilter
+                  fieldId="status"
+                  fields={filterFields}
+                  rules={filterRules}
+                  onRulesChange={setFilterRules}
+                >
+                  <DirectoryColumnLabel label="Status" hint={DIRECTORY_COLUMN_HINTS.status} />
+                </DirectoryColumnFilter>
               : null}
               <DirectoryColumnLabel
                 as="button"
@@ -267,9 +299,30 @@ export function ClientsDirectory({
                   onClick={() => setSort("util")}
                 />
               ) : null}
-              <DirectoryColumnLabel label="Margin" hint={DIRECTORY_COLUMN_HINTS.margin} />
-              <DirectoryColumnLabel label="Seneste NPS" hint={DIRECTORY_COLUMN_HINTS.nps} />
-              <DirectoryColumnLabel label="Indeks" hint={DIRECTORY_COLUMN_HINTS.indeks} />
+              <DirectoryColumnFilter
+                fieldId="margin"
+                fields={filterFields}
+                rules={filterRules}
+                onRulesChange={setFilterRules}
+              >
+                <DirectoryColumnLabel label="Margin" hint={DIRECTORY_COLUMN_HINTS.margin} />
+              </DirectoryColumnFilter>
+              <DirectoryColumnFilter
+                fieldId="nps"
+                fields={filterFields}
+                rules={filterRules}
+                onRulesChange={setFilterRules}
+              >
+                <DirectoryColumnLabel label="Seneste NPS" hint={DIRECTORY_COLUMN_HINTS.nps} />
+              </DirectoryColumnFilter>
+              <DirectoryColumnFilter
+                fieldId="indeks"
+                fields={filterFields}
+                rules={filterRules}
+                onRulesChange={setFilterRules}
+              >
+                <DirectoryColumnLabel label="Indeks" hint={DIRECTORY_COLUMN_HINTS.indeks} />
+              </DirectoryColumnFilter>
               {variant === "full" ? (
                 <DirectoryColumnLabel
                   label="Seneste aktivitet"
@@ -395,18 +448,46 @@ function DirectoryRow({ client: c, nested = false, gridCols, variant, periodLabe
         />
       : null}
 
-      <MetricHistoryHover
-        clientId={c.id}
-        metric="margin"
-        className={cn(
-          "text-[12.5px] tabular-nums",
-          c.monthlyProfitMargin < 0 && "text-agency-bad",
-          c.monthlyProfitMargin >= 0 && c.monthlyProfitMargin < 0.15 && "text-agency-warn",
-          c.monthlyProfitMargin >= 0.15 && "text-agency-ok",
-        )}
-      >
-        {formatPercent(c.monthlyProfitMargin)}
-      </MetricHistoryHover>
+      {(() => {
+        const calc = resolveClientMargin(c);
+        const m = calc.margin ?? c.monthlyProfitMargin ?? 0;
+        return (
+          <CalcExplainPopover
+            title="Margin"
+            formula="(retainer − timer × timepris) / retainer"
+            rows={[
+              {
+                label: "Retainer (MRR)",
+                value: formatCurrencyCompact(calc.retainer, c.currency ?? "DKK"),
+              },
+              { label: "Timer", value: `${formatHoursCompactDa(calc.hours)} t` },
+              {
+                label: "Timepris",
+                value: `${DEFAULT_HOURLY_COST_DKK.toLocaleString("da-DK")} kr/t`,
+              },
+              {
+                label: "Tidsomkostning",
+                value: formatCurrencyCompact(calc.timeCost, c.currency ?? "DKK"),
+              },
+            ]}
+            result={{ label: "Margin", value: formatPercent(m) }}
+            note="Live beregnet. Hover historik via retainer/NPS-kolonner."
+          >
+            <MetricHistoryHover
+              clientId={c.id}
+              metric="margin"
+              className={cn(
+                "text-[12.5px] tabular-nums",
+                m < 0 && "text-agency-bad",
+                m >= 0 && m < 0.15 && "text-agency-warn",
+                m >= 0.15 && "text-agency-ok",
+              )}
+            >
+              {formatPercent(m)}
+            </MetricHistoryHover>
+          </CalcExplainPopover>
+        );
+      })()}
 
       <MetricHistoryHover clientId={c.id} metric="nps" className="text-[12.5px]">
         <NpsValue value={c.latestNps} />

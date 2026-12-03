@@ -14,6 +14,10 @@ import { requireSession } from "@/lib/server/require-session";
 export async function POST(req) {
   const authResult = await requireSession();
   if ("response" in authResult) return authResult.response;
+  const sessionUserId =
+    authResult.session?.user && "id" in authResult.session.user ?
+      String(/** @type {{ id?: string }} */ (authResult.session.user).id ?? "")
+    : "";
 
   const includeTest = readIncludeTest(req);
 
@@ -29,6 +33,7 @@ export async function POST(req) {
         contractId,
         contactEmail: typeof body?.contactEmail === "string" ? body.contactEmail : undefined,
         includeTest,
+        sentByUserId: sessionUserId || undefined,
       });
       if (result.error) {
         return NextResponse.json({ error: result.error }, { status: result.status ?? 400 });
@@ -56,6 +61,9 @@ export async function POST(req) {
       contactEmail: typeof body?.contactEmail === "string" ? body.contactEmail : undefined,
       startDate: typeof body?.startDate === "string" ? body.startDate : undefined,
       renewalDate: typeof body?.renewalDate === "string" ? body.renewalDate : undefined,
+      endDate: typeof body?.endDate === "string" ? body.endDate : undefined,
+      customTermsMd: typeof body?.customTermsMd === "string" ? body.customTermsMd : undefined,
+      sentByUserId: sessionUserId || undefined,
       includeTest,
     });
 

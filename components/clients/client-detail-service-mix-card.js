@@ -6,7 +6,8 @@ import { useState } from "react";
 import { routes } from "@/config/routes";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { agencyDeptColor } from "@/lib/crm/dept-tokens";
-import { formatCurrency, formatPercent } from "@/lib/crm/format-da";
+import { formatCurrency, formatHoursCompactDa, formatPercent } from "@/lib/crm/format-da";
+import { resolveClientMargin } from "@/lib/crm/margin-calc";
 import { DEPARTMENTS } from "@/lib/crm/static-data";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,12 @@ function toNum(v) {
  * }} props
  */
 export function ClientDetailServiceMixCard({ client, canEdit = false, onSaved }) {
+  const marginCalc = resolveClientMargin(client);
+  const hoursBudgetDerived =
+    marginCalc.budgetHours != null && marginCalc.budgetHours > 0 ?
+      marginCalc.budgetHours
+    : typeof client.hoursBudget === "number" ? client.hoursBudget
+    : 0;
   const active = client.servicesActive ?? [];
   const alloc = client.allocation ?? {};
   const budgets = client.serviceBudgets ?? {};
@@ -113,8 +120,8 @@ export function ClientDetailServiceMixCard({ client, canEdit = false, onSaved })
       </div>
 
       <p className="mt-2 max-w-xl font-sans text-[11px] leading-snug text-fg-muted">
-        Budget pr. service udtages af den samlede MRR ({formatCurrency(mrr, currency)} / md). Timebudget:{" "}
-        {client.hoursBudget} t/md.
+        Budget pr. service udtages af den samlede MRR ({formatCurrency(mrr, currency)} / md). Tidsbudget
+        (MRR ÷ timepris): {formatHoursCompactDa(hoursBudgetDerived)} t/md.
       </p>
 
       <div
@@ -144,7 +151,9 @@ export function ClientDetailServiceMixCard({ client, canEdit = false, onSaved })
               const isActive = shownActive.includes(d.id);
               const budget = editing ? toNum(amounts[d.id]) : Number(budgets[d.id] ?? 0);
               const hoursApprox =
-                pct != null && pct > 0 ? ((client.hoursBudget * pct) / 100).toFixed(1) : null;
+                pct != null && pct > 0 && hoursBudgetDerived > 0 ?
+                  ((hoursBudgetDerived * pct) / 100).toFixed(1)
+                : null;
               return (
                 <tr
                   key={d.id}

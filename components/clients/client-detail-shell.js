@@ -257,6 +257,7 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
           kpiTimerLabel="Tid brugt"
           infoMd={typeof demoClient.infoMd === "string" ? demoClient.infoMd : ""}
           canEditKundeinfo={false}
+          latestActivity={demoActivity ?? null}
         />
       </div>
     );
@@ -409,6 +410,11 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
             infoMd={typeof c.infoMd === "string" ? c.infoMd : ""}
             canEditKundeinfo
             commercialLog={Array.isArray(remote.commercialLog) ? remote.commercialLog : []}
+            latestActivity={
+              remote.latestActivity && typeof remote.latestActivity === "object" ?
+                /** @type {{ at: string; kind: string; label: string }} */ (remote.latestActivity)
+              : null
+            }
             onClientChanged={() => void loadRemote()}
             kundeinfoSaveUrl={isGroupPage ? apiBase : undefined}
             onUngroupBrand={isGroupPage ? ungroupBrand : undefined}

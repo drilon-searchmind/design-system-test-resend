@@ -197,6 +197,11 @@ export function ContractDetailShell({ contractId }) {
             typeof remote.referenceChipValue === "string" ? remote.referenceChipValue : undefined
           }
           retainerHistory={Array.isArray(remote.retainerHistory) ? remote.retainerHistory : []}
+          signingTimeline={
+            remote.signingTimeline && typeof remote.signingTimeline === "object" ?
+              /** @type {any} */ (remote.signingTimeline)
+            : null
+          }
         />
       </div>
     );

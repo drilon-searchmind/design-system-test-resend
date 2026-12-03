@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { ContractGridCard } from "@/components/contracts/contract-grid-card";
+import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
+import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { HealthChip } from "@/components/crm/health-chip";
 import { StatusChip } from "@/components/crm/status-chip";
@@ -16,11 +18,19 @@ import {
 } from "@/components/pulse/pulse-icons";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { routes } from "@/config/routes";
+import {
+  applyFilterRules,
+  CONTRACT_DIRECTORY_BUILTIN_PRESETS,
+  contractDirectoryAccessors,
+  contractDirectoryFilterFields,
+} from "@/lib/crm/advanced-filter";
 import { CONTRACT_DEMO_REF_DATE, contractDaysUntilRenewal, contractNeedsRenewalSoon } from "@/lib/crm/contract-utils";
 import { formatCurrencyCompact, formatIsoDateDa } from "@/lib/crm/format-da";
 import { CONTRACTS, TEAM } from "@/lib/crm/static-data";
 import { useDataSource } from "@/components/crm/use-data-source";
 import { cn } from "@/lib/utils";
+
+const CONTRACTS_FILTER_SCOPE = "contracts-directory";
 
 const GRID =
   "grid-cols-[minmax(168px,1.95fr)_minmax(64px,0.9fr)_minmax(72px,0.82fr)_minmax(76px,1fr)_minmax(72px,0.82fr)_minmax(96px,1.05fr)_minmax(28px,0.32fr)_36px]";
@@ -62,10 +72,25 @@ export function ContractsDirectory({
   );
   const memberRoster = team ?? (dataSource === "demo" ? TEAM : []);
 
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState("all");
+  const {
+    q,
+    setQ,
+    quickFilter: filter,
+    setQuickFilter: setFilter,
+    filterRules,
+    setFilterRules,
+  } = useDirectoryFilters({ scope: CONTRACTS_FILTER_SCOPE });
   const [sort, setSort] = useState("name");
   const [density, setDensity] = useState("list");
+
+  const filterFields = useMemo(
+    () => contractDirectoryFilterFields(memberRoster),
+    [memberRoster],
+  );
+  const accessors = useMemo(
+    () => contractDirectoryAccessors(renewalReferenceIso),
+    [renewalReferenceIso],
+  );
 
   const renewalCount = useMemo(
     () => roster.filter((c) => contractNeedsRenewalSoon(c, 90, renewalReferenceIso)).length,
@@ -73,7 +98,7 @@ export function ContractsDirectory({
   );
 
   const filtered = useMemo(() => {
-    const list = roster.filter((c) => {
+    let list = roster.filter((c) => {
       const ql = q.trim().toLowerCase();
       if (
         ql &&
@@ -89,6 +114,8 @@ export function ContractsDirectory({
       return true;
     });
 
+    list = applyFilterRules(list, filterRules, accessors, filterFields);
+
     list.sort((a, b) => {
       if (sort === "name") {
         return (
@@ -102,7 +129,7 @@ export function ContractsDirectory({
     });
 
     return list;
-  }, [q, filter, sort, renewalReferenceIso, roster]);
+  }, [q, filter, sort, renewalReferenceIso, roster, filterRules, accessors, filterFields]);
 
   return (
     <section
@@ -168,6 +195,16 @@ export function ContractsDirectory({
               { id: "list", label: "", icon: () => <PulseIconList size={12} /> },
               { id: "cards", label: "", icon: () => <PulseIconGrid size={12} /> },
             ]}
+          />
+        </div>
+
+        <div className="w-full basis-full">
+          <AdvancedFilterBar
+            scope={CONTRACTS_FILTER_SCOPE}
+            fields={filterFields}
+            rules={filterRules}
+            onRulesChange={setFilterRules}
+            builtinPresets={CONTRACT_DIRECTORY_BUILTIN_PRESETS}
           />
         </div>
       </div>

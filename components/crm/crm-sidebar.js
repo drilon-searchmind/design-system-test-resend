@@ -55,7 +55,7 @@ export function CrmSidebar({
         )}
       >
         <Link
-          href={routes.pulse}
+          href={isAdmin ? routes.pulse : routes.clients}
           className={cn(
             "flex min-w-0 items-center gap-2 text-fg",
             collapsed ? "justify-center" : "flex-1",

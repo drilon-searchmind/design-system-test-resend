@@ -3,9 +3,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { CrmHoverPopover } from "@/components/crm/crm-hover-popover";
+import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
 import { LoadIndexFormulaHintContent } from "@/components/workload/load-index-formula-hint";
+import {
+  applyFilterRules,
+  TEAM_DIRECTORY_ACCESSORS,
+  TEAM_DIRECTORY_BUILTIN_PRESETS,
+  teamDirectoryFilterFields,
+} from "@/lib/crm/advanced-filter";
 import {
   PulseIconChevronDown,
   PulseIconChevronRight,
@@ -109,10 +117,19 @@ export function TeamRosterDirectory({
     : dataSource === "demo" ?
       DEMO_DEPARTMENTS
     : [];
-  const [q, setQ] = useState("");
+  const {
+    q,
+    setQ,
+    filterRules,
+    setFilterRules,
+  } = useDirectoryFilters({ scope: "team-roster-directory" });
   const [dept, setDept] = useState(initialDeptId ?? "all");
   const [sort, setSort] = useState("load");
   const [rows, setRows] = useState(teamRows);
+  const teamFilterFields = useMemo(
+    () => teamDirectoryFilterFields(departments),
+    [departments],
+  );
   const [savingMemberId, setSavingMemberId] = useState(/** @type {string | null} */ (null));
   const [saveError, setSaveError] = useState(/** @type {string | null} */ (null));
 
@@ -202,6 +219,15 @@ export function TeamRosterDirectory({
       const hay = `${r.member.name} ${r.member.role} ${d?.name ?? ""}`.toLowerCase();
       return hay.includes(ql);
     });
+    const passIds = new Set(
+      applyFilterRules(
+        list.map((r) => ({ ...r.member, loadIndex: r.loadIndex })),
+        filterRules,
+        TEAM_DIRECTORY_ACCESSORS,
+        teamFilterFields,
+      ).map((m) => m.id),
+    );
+    list = list.filter((r) => passIds.has(r.member.id));
     list = [...list];
     list.sort((a, b) => {
       if (sort === "name") return a.member.name.localeCompare(b.member.name, "da");
@@ -209,7 +235,7 @@ export function TeamRosterDirectory({
       return b.loadIndex - a.loadIndex;
     });
     return list;
-  }, [rows, q, dept, sort, departments]);
+  }, [rows, q, dept, sort, departments, filterRules, teamFilterFields]);
 
   return (
     <section
@@ -253,6 +279,16 @@ export function TeamRosterDirectory({
               { id: "open", label: "Åbne opgaver" },
               { id: "name", label: "Navn" },
             ]}
+          />
+        </div>
+
+        <div className="w-full basis-full">
+          <AdvancedFilterBar
+            scope="team-roster-directory"
+            fields={teamFilterFields}
+            rules={filterRules}
+            onRulesChange={setFilterRules}
+            builtinPresets={TEAM_DIRECTORY_BUILTIN_PRESETS}
           />
         </div>
       </div>

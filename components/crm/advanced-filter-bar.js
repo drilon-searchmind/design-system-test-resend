@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
+  cloneFilterRules,
   createEmptyRule,
   opsForField,
 } from "@/lib/crm/advanced-filter";
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 const PRESET_MENU_W = 280;
 
 /**
- * ClickUp-inspireret filter-UI: flere regler (AND), presets, gem/ryd.
+ * ClickUp-inspireret filter-UI: regler med AND/OR, presets (local + server), gem/ryd.
  * Presets-menu portes til document.body (fixed) så overflow:hidden på tally-panel ikke klipper den.
  *
  * @param {{
@@ -26,6 +27,7 @@ const PRESET_MENU_W = 280;
  *   rules: import('@/lib/crm/advanced-filter').FilterRule[];
  *   onRulesChange: (rules: import('@/lib/crm/advanced-filter').FilterRule[]) => void;
  *   builtinPresets?: { id: string; name: string; rules: import('@/lib/crm/advanced-filter').FilterRule[] }[];
+ *   defaultRules?: import('@/lib/crm/advanced-filter').FilterRule[];
  *   className?: string;
  *   panelClassName?: string;
  * }} props
@@ -36,6 +38,7 @@ export function AdvancedFilterBar({
   rules,
   onRulesChange,
   builtinPresets = [],
+  defaultRules = [],
   className,
   panelClassName,
 }) {
@@ -43,7 +46,7 @@ export function AdvancedFilterBar({
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [presetPos, setPresetPos] = useState(/** @type {{ top: number; left: number } | null} */ (null));
   const [userPresets, setUserPresets] = useState(
-    /** @type {import('@/lib/crm/filter-presets').FilterPreset[]} */ ([]),
+    /** @type {Array<import('@/lib/crm/filter-presets').FilterPreset & { source?: string }>} */ ([]),
   );
   const [saveName, setSaveName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -51,7 +54,28 @@ export function AdvancedFilterBar({
   const presetsMenuRef = useRef(/** @type {HTMLDivElement | null} */ (null));
 
   useEffect(() => {
-    setUserPresets(loadFilterPresets(scope));
+    const local = loadFilterPresets(scope);
+    setUserPresets(local.map((p) => ({ ...p, source: "local" })));
+
+    let cancelled = false;
+    void fetch(`/api/filter-presets?scope=${encodeURIComponent(scope)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.presets) return;
+        const server = /** @type {typeof userPresets} */ (data.presets);
+        setUserPresets((prev) => {
+          const byId = new Map(prev.map((p) => [p.id, p]));
+          for (const p of server) byId.set(p.id, { ...p, source: "server" });
+          // Prefer server name collisions by id; also keep local-only
+          return [...byId.values()];
+        });
+      })
+      .catch(() => {
+        /* offline / unauthenticated — local only */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [scope]);
 
   useEffect(() => {
@@ -117,11 +141,12 @@ export function AdvancedFilterBar({
     [builtinPresets, userPresets],
   );
 
-  const addRule = () => {
+  const addRule = (join = "and") => {
     const first = fields[0]?.id ?? "";
     const field = fieldById.get(first);
     const op = opsForField(field ?? { id: first, label: "", type: "text" })[0]?.id ?? "is";
-    onRulesChange([...rules, { ...createEmptyRule(first), op }]);
+    const rule = { ...createEmptyRule(first, rules.length ? join : "and"), op };
+    onRulesChange([...rules, rule]);
     setOpen(true);
   };
 
@@ -141,43 +166,75 @@ export function AdvancedFilterBar({
     );
   };
 
-  const removeRule = (id) => onRulesChange(rules.filter((r) => r.id !== id));
-  const clearAll = () => onRulesChange([]);
+  const removeRule = (id) => {
+    const next = rules.filter((r) => r.id !== id);
+    if (next.length && next[0].join === "or") next[0] = { ...next[0], join: "and" };
+    onRulesChange(next);
+  };
+  const clearAll = () =>
+    onRulesChange(defaultRules.length ? cloneFilterRules(defaultRules) : []);
 
   const applyPreset = (preset) => {
-    onRulesChange(
-      (preset.rules ?? []).map((r) => ({
-        ...r,
-        id: createEmptyRule().id,
-      })),
-    );
+    onRulesChange(cloneFilterRules(preset.rules ?? []));
     setPresetsOpen(false);
     setPresetPos(null);
     setOpen(true);
   };
 
-  const savePreset = () => {
+  const savePreset = async () => {
     const name = saveName.trim();
     if (!name || !rules.length) return;
-    const next = [
-      {
-        id: `up_${Date.now().toString(36)}`,
-        name,
-        rules: rules.map((r) => ({ ...r })),
-        updatedAt: new Date().toISOString(),
-      },
-      ...userPresets,
-    ].slice(0, 30);
+    const payload = {
+      id: `up_${Date.now().toString(36)}`,
+      name,
+      rules: rules.map((r) => ({ ...r })),
+      updatedAt: new Date().toISOString(),
+      source: "local",
+    };
+
+    try {
+      const res = await fetch("/api/filter-presets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope, name, rules: payload.rules }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.preset) {
+          payload.id = data.preset.id;
+          payload.source = "server";
+          payload.updatedAt = data.preset.updatedAt ?? payload.updatedAt;
+        }
+      }
+    } catch {
+      /* keep local */
+    }
+
+    const next = [payload, ...userPresets.filter((p) => p.id !== payload.id)].slice(0, 40);
     setUserPresets(next);
-    saveFilterPresets(scope, next);
+    saveFilterPresets(
+      scope,
+      next.filter((p) => p.source !== "server"),
+    );
     setSaveName("");
     setSaving(false);
   };
 
-  const deletePreset = (id) => {
+  const deletePreset = async (id) => {
+    const target = userPresets.find((p) => p.id === id);
     const next = userPresets.filter((p) => p.id !== id);
     setUserPresets(next);
-    saveFilterPresets(scope, next);
+    saveFilterPresets(
+      scope,
+      next.filter((p) => p.source !== "server"),
+    );
+    if (target?.source === "server") {
+      try {
+        await fetch(`/api/filter-presets/${encodeURIComponent(id)}`, { method: "DELETE" });
+      } catch {
+        /* ignore */
+      }
+    }
   };
 
   const togglePresets = () => {
@@ -259,6 +316,8 @@ export function AdvancedFilterBar({
                         <span className="truncate font-medium">{p.name}</span>
                         {p.builtin ?
                           <span className="ml-1.5 text-[10px] text-fg-quiet">standard</span>
+                        : p.source === "server" ?
+                          <span className="ml-1.5 text-[10px] text-fg-quiet">synket</span>
                         : null}
                       </button>
                       {!p.builtin ?
@@ -280,13 +339,13 @@ export function AdvancedFilterBar({
           )
         : null}
 
-        {activeCount > 0 ?
+        {activeCount > 0 || defaultRules.length > 0 ?
           <button
             type="button"
             onClick={clearAll}
             className="inline-flex h-8 items-center rounded-full px-2 font-sans text-[11px] font-medium text-fg-quiet hover:text-fg"
           >
-            Ryd
+            {defaultRules.length ? "Nulstil" : "Ryd"}
           </button>
         : null}
       </div>
@@ -299,7 +358,7 @@ export function AdvancedFilterBar({
           )}
         >
           <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft">
-            Hvor alle disse er sande
+            Filterregler — AND inden for gruppe, OR mellem grupper
           </p>
 
           <ul className="space-y-2">
@@ -307,13 +366,32 @@ export function AdvancedFilterBar({
               <li className="rounded-lg border border-dashed border-border px-3 py-4 text-center font-sans text-[12px] text-fg-quiet">
                 Ingen filtre endnu — tilføj en regel nedenfor (fx Status er ikke Inaktiv).
               </li>
-            : rules.map((rule) => {
+            : rules.map((rule, idx) => {
                 const field = fieldById.get(rule.field);
                 const ops = opsForField(field ?? { id: rule.field, label: "", type: "text" });
                 const needsValue = rule.op !== "is_empty" && rule.op !== "is_not_empty";
                 const multi = rule.op === "is_any_of" || rule.op === "is_none_of";
                 return (
-                  <li key={rule.id} className="flex flex-wrap items-center gap-1.5">
+                  <li key={rule.id} className="flex flex-col gap-1.5">
+                    {idx > 0 ?
+                      <div className="flex items-center gap-2 pl-1">
+                        <select
+                          value={rule.join === "or" ? "or" : "and"}
+                          onChange={(e) =>
+                            updateRule(rule.id, {
+                              join: /** @type {'and'|'or'} */ (e.target.value),
+                            })
+                          }
+                          className={cn(selectCls, "max-w-[88px] font-semibold")}
+                          aria-label="Kobling til forrige regel"
+                        >
+                          <option value="and">OG</option>
+                          <option value="or">ELLER</option>
+                        </select>
+                        <span className="h-px flex-1 bg-border" aria-hidden />
+                      </div>
+                    : null}
+                    <div className="flex flex-wrap items-center gap-1.5">
                     <select
                       value={rule.field}
                       onChange={(e) => updateRule(rule.id, { field: e.target.value })}
@@ -416,6 +494,7 @@ export function AdvancedFilterBar({
                     >
                       ×
                     </button>
+                    </div>
                   </li>
                 );
               })
@@ -425,11 +504,20 @@ export function AdvancedFilterBar({
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
             <button
               type="button"
-              onClick={addRule}
+              onClick={() => addRule("and")}
               className="inline-flex h-8 items-center rounded-lg border border-agency-brand-border bg-agency-brand-soft px-3 font-sans text-[12px] font-semibold text-agency-brand"
             >
-              + Tilføj filter
+              + Tilføj filter (OG)
             </button>
+            {rules.length > 0 ?
+              <button
+                type="button"
+                onClick={() => addRule("or")}
+                className="inline-flex h-8 items-center rounded-lg border border-border bg-canvas px-3 font-sans text-[12px] font-medium text-fg-muted hover:text-fg"
+              >
+                + ELLER-gruppe
+              </button>
+            : null}
 
             {rules.length > 0 ?
               saving ?

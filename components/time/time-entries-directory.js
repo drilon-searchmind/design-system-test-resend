@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
+import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
 import {
   PulseIconChevronDown,
   PulseIconGrid,
@@ -11,6 +13,12 @@ import {
 } from "@/components/pulse/pulse-icons";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { routes } from "@/config/routes";
+import {
+  applyFilterRules,
+  TIME_DIRECTORY_ACCESSORS,
+  TIME_DIRECTORY_BUILTIN_PRESETS,
+  timeDirectoryFilterFields,
+} from "@/lib/crm/advanced-filter";
 import { cn } from "@/lib/utils";
 
 const GRID =
@@ -50,44 +58,57 @@ export function TimeEntriesDirectory({
   stampsHeading = "Stempler i dag",
   showMember = false,
 }) {
-  const [q, setQ] = useState("");
-  const [scope, setScope] = useState("all");
+  const {
+    q,
+    setQ,
+    quickFilter: scope,
+    setQuickFilter: setScope,
+    filterRules,
+    setFilterRules,
+  } = useDirectoryFilters({ scope: "time-entries-directory", quickFilterDefault: "all" });
   const [sort, setSort] = useState("time");
   const [density, setDensity] = useState("list");
+  const timeFilterFields = useMemo(() => timeDirectoryFilterFields(), []);
 
   const billableCount = useMemo(() => entriesToday.filter((e) => rowBillableWire(e)).length, [entriesToday]);
 
   const rows = useMemo(() => {
-    const list = [...entriesToday]
-      .filter((raw) => {
-        const ql = q.trim().toLowerCase();
-        if (ql) {
-          const hay = [
-            raw.desc,
-            raw.at,
-            raw.clientName,
-            raw.taskTitle,
-            raw.id,
-            raw.clientSlug,
-            raw.taskKey,
-            raw.memberName,
-          ]
-            .map((x) => (typeof x === "string" ? x : x != null ? String(x) : ""))
-            .join(" ")
-            .toLowerCase();
-          if (!hay.includes(ql)) return false;
-        }
-        if (scope === "billable" && !rowBillableWire(raw)) return false;
-        if (scope === "internal" && rowBillableWire(raw)) return false;
-        return true;
-      })
-      .map((raw) => ({
-        row: raw,
-        bill: rowBillableWire(raw),
-        cmpTime: typeof raw.workedAtIso === "string" ? raw.workedAtIso : "",
-        cmpAt: typeof raw.at === "string" ? raw.at : "",
-        durN: durNum(raw.durationMinutes),
-      }));
+    let filteredEntries = [...entriesToday].filter((raw) => {
+      const ql = q.trim().toLowerCase();
+      if (ql) {
+        const hay = [
+          raw.desc,
+          raw.at,
+          raw.clientName,
+          raw.taskTitle,
+          raw.id,
+          raw.clientSlug,
+          raw.taskKey,
+          raw.memberName,
+        ]
+          .map((x) => (typeof x === "string" ? x : x != null ? String(x) : ""))
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(ql)) return false;
+      }
+      if (scope === "billable" && !rowBillableWire(raw)) return false;
+      if (scope === "internal" && rowBillableWire(raw)) return false;
+      return true;
+    });
+    filteredEntries = applyFilterRules(
+      filteredEntries,
+      filterRules,
+      TIME_DIRECTORY_ACCESSORS,
+      timeFilterFields,
+    );
+
+    const list = filteredEntries.map((raw) => ({
+      row: raw,
+      bill: rowBillableWire(raw),
+      cmpTime: typeof raw.workedAtIso === "string" ? raw.workedAtIso : "",
+      cmpAt: typeof raw.at === "string" ? raw.at : "",
+      durN: durNum(raw.durationMinutes),
+    }));
 
     list.sort((a, b) => {
       if (sort === "time") {
@@ -104,7 +125,7 @@ export function TimeEntriesDirectory({
     });
 
     return list;
-  }, [entriesToday, q, scope, sort]);
+  }, [entriesToday, q, scope, sort, filterRules, timeFilterFields]);
 
   const totalShown = typeof todayTotalCount === "number" ? todayTotalCount : entriesToday.length;
 
@@ -162,6 +183,16 @@ export function TimeEntriesDirectory({
               { id: "list", label: "", icon: () => <PulseIconList size={12} /> },
               { id: "cards", label: "", icon: () => <PulseIconGrid size={12} /> },
             ]}
+          />
+        </div>
+
+        <div className="w-full basis-full">
+          <AdvancedFilterBar
+            scope="time-entries-directory"
+            fields={timeFilterFields}
+            rules={filterRules}
+            onRulesChange={setFilterRules}
+            builtinPresets={TIME_DIRECTORY_BUILTIN_PRESETS}
           />
         </div>
       </div>

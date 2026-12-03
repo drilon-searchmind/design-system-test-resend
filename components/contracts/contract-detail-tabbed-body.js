@@ -4,6 +4,7 @@ import { ContractDetailFinanceSnapshotCard } from "@/components/contracts/contra
 import { ContractDetailKpiStrip } from "@/components/contracts/contract-detail-kpi-strip";
 import { ContractDetailLinkedClientCard } from "@/components/contracts/contract-detail-linked-client-card";
 import { ContractDetailTermsCard } from "@/components/contracts/contract-detail-terms-card";
+import { ContractSigningTimeline } from "@/components/contracts/contract-signing-timeline";
 
 /** @deprecated Kept for callers that still import tab ids — detail is a single Overblik. */
 export const CONTRACT_DETAIL_TAB_IDS = /** @type {const} */ (["overblik"]);
@@ -18,6 +19,12 @@ export const CONTRACT_DETAIL_TAB_IDS = /** @type {const} */ (["overblik"]);
  *   referenceChipLabel?: string;
  *   referenceChipValue?: string;
  *   retainerHistory: Array<{ month: string; retainer: number; currency: string }>;
+ *   signingTimeline?: {
+ *     status?: string;
+ *     signerEmail?: string;
+ *     expiresAt?: string;
+ *     events?: Array<{ id: string; at: string; kind: string; label: string; detail?: string }>;
+ *   } | null;
  *   tab?: string;
  *   onTabChange?: (id: string) => void;
  *   revisionEntries?: unknown;
@@ -32,6 +39,7 @@ export function ContractDetailTabbedBody({
   referenceChipLabel,
   referenceChipValue,
   retainerHistory,
+  signingTimeline = null,
 }) {
   const stack = "flex flex-col gap-[length:var(--ds-studio-stack)]";
 
@@ -47,6 +55,15 @@ export function ContractDetailTabbedBody({
         referenceChipLabel={referenceChipLabel}
         referenceChipValue={referenceChipValue}
       />
+
+      {signingTimeline ?
+        <ContractSigningTimeline
+          events={signingTimeline.events ?? []}
+          status={signingTimeline.status}
+          signerEmail={signingTimeline.signerEmail}
+          expiresAt={signingTimeline.expiresAt}
+        />
+      : null}
 
       <ContractDetailTermsCard contract={contract} />
 

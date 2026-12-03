@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
 import { KpiTrendHover } from "@/components/crm/kpi-trend-hover";
 import { useDataSource } from "@/components/crm/use-data-source";
 import { PulseKpiCard } from "@/components/pulse/pulse-kpi-card";
@@ -25,7 +26,8 @@ import {
   OverheadSplitVisual,
   UtilDailyVisual,
 } from "@/components/pulse/pulse-kpi-visuals";
-import { formatCurrencyCompact, formatPercent } from "@/lib/crm/format-da";
+import { formatCurrencyCompact, formatHoursCompactDa, formatPercent } from "@/lib/crm/format-da";
+import { DEFAULT_HOURLY_COST_DKK } from "@/lib/crm/margin-calc";
 import { useReportPeriodState } from "@/lib/crm/use-report-period-state";
 import { cn } from "@/lib/utils";
 
@@ -123,56 +125,123 @@ export function PulseDashboard() {
               format={(v) => formatCurrencyCompact(v)}
               className="h-full"
             >
-              <PulseKpiCard
-                label="Retainer MRR"
-                info={KPI_INFO.mrr}
-                value={
-                  m.upsellMrr > 0 ?
-                    `${formatCurrencyCompact(m.retainerMRR)} (+${formatCurrencyCompact(m.upsellMrr)})`
-                  : formatCurrencyCompact(m.retainerMRR)
-                }
-                delta={mrrDelta}
-                visual={bundle.mrrBridge ? <MrrBridgeVisual bridge={bundle.mrrBridge} /> : undefined}
-                tone="brand"
-                className="h-full"
-              />
+              <CalcExplainPopover
+                title="Retainer MRR"
+                formula="Σ aktiv retainer (+ engangsopsalg i parentes)"
+                rows={[
+                  { label: "Fast MRR", value: formatCurrencyCompact(m.retainerMRR) },
+                  { label: "Engangs / tillæg (md)", value: formatCurrencyCompact(m.upsellMrr ?? 0) },
+                  { label: "Aktive kunder", value: String(m.activeClients ?? "—") },
+                ]}
+                result={{
+                  label: "Vist",
+                  value:
+                    m.upsellMrr > 0 ?
+                      `${formatCurrencyCompact(m.retainerMRR)} (+${formatCurrencyCompact(m.upsellMrr)})`
+                    : formatCurrencyCompact(m.retainerMRR),
+                }}
+                note="Hover-ikonet «i» har den fulde produktforklaring."
+                className="h-full w-full"
+              >
+                <PulseKpiCard
+                  label="Retainer MRR"
+                  info={KPI_INFO.mrr}
+                  value={
+                    m.upsellMrr > 0 ?
+                      `${formatCurrencyCompact(m.retainerMRR)} (+${formatCurrencyCompact(m.upsellMrr)})`
+                    : formatCurrencyCompact(m.retainerMRR)
+                  }
+                  delta={mrrDelta}
+                  visual={bundle.mrrBridge ? <MrrBridgeVisual bridge={bundle.mrrBridge} /> : undefined}
+                  tone="brand"
+                  className="h-full"
+                />
+              </CalcExplainPopover>
             </KpiTrendHover>
             <KpiTrendHover title="Udnyttelse" points={trends?.utilisation} format={formatPercent} className="h-full">
-              <PulseKpiCard
-                label="Udnyttelse"
-                info={KPI_INFO.utilisation}
-                value={formatPercent(m.utilisation)}
-                delta={utilDelta}
-                deltaFormat={(v) => formatPercent(v)}
-                visual={<UtilDailyVisual data={bundle.utilTrend} />}
-                tone="ok"
-                className="h-full"
-              />
+              <CalcExplainPopover
+                title="Udnyttelse"
+                formula="fakturerbare timer ÷ teamkapacitet"
+                rows={[
+                  {
+                    label: "Fakturerbare timer",
+                    value: `${formatHoursCompactDa(m.billableHoursMonth)} t`,
+                  },
+                  {
+                    label: "Udnyttelse",
+                    value: formatPercent(m.utilisation),
+                  },
+                ]}
+                result={{ label: "Udnyttelse", value: formatPercent(m.utilisation) }}
+                note="Kapacitet = ugentlige timer × 4,33 uger pr. medarbejder."
+                className="h-full w-full"
+              >
+                <PulseKpiCard
+                  label="Udnyttelse"
+                  info={KPI_INFO.utilisation}
+                  value={formatPercent(m.utilisation)}
+                  delta={utilDelta}
+                  deltaFormat={(v) => formatPercent(v)}
+                  visual={<UtilDailyVisual data={bundle.utilTrend} />}
+                  tone="ok"
+                  className="h-full"
+                />
+              </CalcExplainPopover>
             </KpiTrendHover>
             <KpiTrendHover title="Overhead-tid" points={trends?.overhead} format={formatPercent} className="h-full">
-              <PulseKpiCard
-                label="Overhead-tid"
-                info={KPI_INFO.overhead}
-                value={formatPercent(m.overheadPct)}
-                delta={overheadDelta}
-                deltaFormat={(v) => formatPercent(v)}
-                deltaInvert
-                visual={<OverheadSplitVisual billableHours={m.billableHoursMonth} overheadHours={overheadHours} />}
-                tone="warn"
-                className="h-full"
-              />
+              <CalcExplainPopover
+                title="Overhead-tid"
+                formula="ikke-fakturerbare timer ÷ alle registrerede timer"
+                rows={[
+                  {
+                    label: "Fakturerbare",
+                    value: `${formatHoursCompactDa(m.billableHoursMonth)} t`,
+                  },
+                  {
+                    label: "Overhead (est.)",
+                    value: `${formatHoursCompactDa(overheadHours)} t`,
+                  },
+                ]}
+                result={{ label: "Overhead-andel", value: formatPercent(m.overheadPct) }}
+                note="Lavere er bedre."
+                className="h-full w-full"
+              >
+                <PulseKpiCard
+                  label="Overhead-tid"
+                  info={KPI_INFO.overhead}
+                  value={formatPercent(m.overheadPct)}
+                  delta={overheadDelta}
+                  deltaFormat={(v) => formatPercent(v)}
+                  deltaInvert
+                  visual={<OverheadSplitVisual billableHours={m.billableHoursMonth} overheadHours={overheadHours} />}
+                  tone="warn"
+                  className="h-full"
+                />
+              </CalcExplainPopover>
             </KpiTrendHover>
             <KpiTrendHover title="Gns. margin" points={trends?.margin} format={formatPercent} className="h-full">
-              <PulseKpiCard
-                label="Gns. margin"
-                info={KPI_INFO.margin}
-                value={formatPercent(m.avgMargin)}
-                delta={marginDelta}
-                deltaFormat={(v) => formatPercent(v)}
-                visual={<MarginBandsVisual clients={bundle.clients} />}
-                tone="ok"
-                className="h-full"
-              />
+              <CalcExplainPopover
+                title="Gns. margin"
+                formula={`gns. af (retainer − timer × ${DEFAULT_HOURLY_COST_DKK} kr/t) / retainer`}
+                rows={[
+                  { label: "Aktive kunder i snit", value: String(m.activeClients ?? "—") },
+                  { label: "Gns. margin", value: formatPercent(m.avgMargin) },
+                ]}
+                result={{ label: "Gns. margin", value: formatPercent(m.avgMargin) }}
+                note="Live pr. kunde (override-timepris respekteres). Negativ margin indgår."
+                className="h-full w-full"
+              >
+                <PulseKpiCard
+                  label="Gns. margin"
+                  info={KPI_INFO.margin}
+                  value={formatPercent(m.avgMargin)}
+                  delta={marginDelta}
+                  deltaFormat={(v) => formatPercent(v)}
+                  visual={<MarginBandsVisual clients={bundle.clients} />}
+                  tone="ok"
+                  className="h-full"
+                />
+              </CalcExplainPopover>
             </KpiTrendHover>
           </section>
 

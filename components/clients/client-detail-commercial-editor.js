@@ -1,7 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
+import { useDataSource } from "@/components/crm/use-data-source";
+import { routes } from "@/config/routes";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { formatCurrency, formatIsoDateDa } from "@/lib/crm/format-da";
 
@@ -11,15 +15,8 @@ const FIELD_LABELS = {
   serviceAgreementAnnual: "Serviceaftale (år)",
 };
 
-/** @param {unknown} v */
-function toNum(v) {
-  const n = Number(String(v ?? "").replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
-}
-
 /**
- * Overblik + redigering af aftalebeløb: MRR retainer, engangssalg (web) og årlig serviceaftale.
- * Ændringer (fx opsalg) logges med note.
+ * Visning af aftalebeløb. MRR/ændringer sker via «Kontraktændring» (kontraktudkast i DB).
  *
  * @param {{
  *   client: Record<string, any>;
@@ -28,184 +25,149 @@ function toNum(v) {
  *   onSaved?: () => void;
  * }} props
  */
-export function ClientDetailCommercialEditor({ client, commercialLog = [], canEdit = false, onSaved }) {
+export function ClientDetailCommercialEditor({ client, commercialLog = [], canEdit = false }) {
+  const router = useRouter();
+  const dataSource = useDataSource();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+
   const currency = client.currency ?? "DKK";
   const baseRetainer = client.retainerBase ?? client.retainer ?? 0;
   const contractRetainer = client.retainerFromContracts ?? 0;
   const oneOff = client.oneOffWebAmount ?? 0;
   const serviceYear = client.serviceAgreementAnnual ?? 0;
+  const totalMrr = client.retainer ?? 0;
 
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({ retainer: "", web: "", service: "", note: "" });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(/** @type {string | null} */ (null));
-
-  const start = () => {
-    setDraft({
-      retainer: String(baseRetainer || ""),
-      web: String(oneOff || ""),
-      service: String(serviceYear || ""),
-      note: "",
-    });
-    setError(null);
-    setEditing(true);
-  };
-
-  const save = async () => {
-    setSaving(true);
+  const startChange = async () => {
+    if (dataSource === "demo") {
+      router.push(
+        `${routes.contracts}?new=1&client=${encodeURIComponent(client.id)}&intent=change`,
+      );
+      return;
+    }
+    setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/clients/${encodeURIComponent(client.id)}?${databaseApiQuery()}`, {
-        method: "PATCH",
+      const qs = databaseApiQuery();
+      const res = await fetch(`/api/contracts/change-draft?${qs}`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          retainerAmount: toNum(draft.retainer),
-          oneOffWebAmount: toNum(draft.web),
-          serviceAgreementAnnual: toNum(draft.service),
-          commercialNote: draft.note,
+          clientSlug: client.id,
+          clientId: client.mongoId || undefined,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Kunne ikke gemme");
-      setEditing(false);
-      onSaved?.();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Fejl");
+      if (!res.ok) throw new Error(data?.error ?? "Kunne ikke oprette udkast");
+      const id = data.contractKey || data.contractId;
+      router.push(`${routes.contracts}/${encodeURIComponent(id)}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Fejl");
     } finally {
-      setSaving(false);
+      setBusy(false);
     }
   };
-
-  const inputCls =
-    "h-9 w-full rounded-lg border border-border bg-surface-muted px-3 text-[13px] tabular-nums text-fg outline-none focus-visible:ring-2 focus-visible:ring-agency-brand";
 
   return (
     <div className="tally-panel p-4 md:p-[var(--ds-studio-pad-main)]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Aftalebeløb</h2>
-        {canEdit && !editing ?
+        {canEdit && !client.isGroup ?
           <button
             type="button"
-            onClick={start}
-            className="inline-flex h-8 items-center rounded-lg border border-agency-brand-border bg-agency-brand-soft px-3 font-sans text-[12px] font-semibold text-agency-brand"
+            disabled={busy}
+            onClick={() => void startChange()}
+            className="inline-flex h-8 items-center rounded-lg border border-agency-brand-border bg-agency-brand-soft px-3 font-sans text-[12px] font-semibold text-agency-brand disabled:opacity-50"
           >
-            Ændr beløb / opsalg
+            {busy ? "Opretter…" : "Kontraktændring"}
           </button>
         : !canEdit ?
           <span
             className="font-sans text-[11px] text-fg-quiet"
-            title="Kun administratorer kan ændre fast retainer. Beløb fra signerede kontrakter styres via kontrakter."
+            title="MRR ændres kun via accepteret kontrakt."
           >
-            Kun admin kan ændre fast retainer
+            Ændringer via kontrakt
           </span>
         : null}
       </div>
 
-      <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <dt className="text-[11px] text-fg-soft">MRR retainer (fast)</dt>
-          <dd className="mt-1 text-lg tabular-nums text-fg">{formatCurrency(baseRetainer, currency)}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-fg-soft">+ Fra signerede kontrakter</dt>
-          <dd className="mt-1 text-lg tabular-nums text-fg">{formatCurrency(contractRetainer, currency)}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-fg-soft">Engangssalg (web)</dt>
-          <dd className="mt-1 text-lg tabular-nums text-fg">{formatCurrency(oneOff, currency)}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-fg-soft">Serviceaftale (årlig)</dt>
-          <dd className="mt-1 text-lg tabular-nums text-fg">{formatCurrency(serviceYear, currency)}</dd>
-        </div>
-      </dl>
-      <p className="mt-2 text-[11px] text-fg-quiet">
-        Samlet MRR: <span className="tabular-nums text-fg-muted">{formatCurrency(client.retainer ?? 0, currency)}</span>
-        {" · "}
-        Opsalg registreres i kortet &quot;Opsalg&quot; herunder. Større tilkøb kan også laves som ny kontrakt (tillæg, lægges automatisk til MRR) eller som en ny samlet kontrakt — begge dele er juridisk OK.
+      <p className="mt-2 font-sans text-[12px] text-fg-quiet">
+        MRR, upsell og downsell ændres kun via accepteret kontrakt. Knappen opretter et kontraktudkast i databasen klar til afsendelse.
       </p>
-
-      {editing ?
-        <div className="mt-4 rounded-xl border border-border-soft bg-surface-muted/35 p-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
-              MRR retainer (fast, {currency}/md)
-              <input
-                className={inputCls}
-                inputMode="decimal"
-                value={draft.retainer}
-                onChange={(e) => setDraft((d) => ({ ...d, retainer: e.target.value }))}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
-              Engangssalg web ({currency})
-              <input
-                className={inputCls}
-                inputMode="decimal"
-                value={draft.web}
-                onChange={(e) => setDraft((d) => ({ ...d, web: e.target.value }))}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] text-fg-soft">
-              Serviceaftale ({currency}/år)
-              <input
-                className={inputCls}
-                inputMode="decimal"
-                value={draft.service}
-                onChange={(e) => setDraft((d) => ({ ...d, service: e.target.value }))}
-              />
-            </label>
-          </div>
-          <label className="mt-3 flex flex-col gap-1 text-[11px] text-fg-soft">
-            Note (fx &quot;Opsalg: SEO-pakke&quot;)
-            <input
-              className={inputCls}
-              value={draft.note}
-              onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))}
-            />
-          </label>
-          {error ?
-            <p className="mt-3 rounded-lg border border-agency-bad-border bg-agency-bad-soft px-3 py-2 text-[12px] text-agency-bad">
-              {error}
-            </p>
-          : null}
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => setEditing(false)}
-              className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-[12px] font-medium text-fg-muted hover:bg-surface-muted disabled:opacity-50"
-            >
-              Annuller
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void save()}
-              className="inline-flex h-9 items-center rounded-lg border border-agency-brand-border bg-agency-brand px-3 text-[12px] font-semibold text-canvas disabled:opacity-50"
-            >
-              {saving ? "Gemmer…" : "Gem ændringer"}
-            </button>
-          </div>
-        </div>
+      {error ?
+        <p className="mt-2 font-sans text-[12px] text-agency-bad">{error}</p>
       : null}
 
+      <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="rounded-xl border border-border bg-surface-muted/30 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft">Retainer (MRR)</p>
+          <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-fg">
+            <CalcExplainPopover
+              title="Samlet MRR"
+              formula="fast retainer + signerede kontrakter"
+              rows={[
+                { label: "Fast retainer", value: formatCurrency(baseRetainer, currency) },
+                { label: "Fra kontrakter", value: formatCurrency(contractRetainer, currency) },
+              ]}
+              result={{ label: "Samlet MRR", value: formatCurrency(totalMrr, currency) }}
+            >
+              {formatCurrency(totalMrr, currency)}
+            </CalcExplainPopover>
+            <span className="text-[13px] font-medium text-fg-quiet"> / md</span>
+          </p>
+          <dl className="mt-3 space-y-1 text-[12px] text-fg-muted">
+            <div className="flex justify-between gap-2">
+              <dt>Fast</dt>
+              <dd className="tabular-nums">{formatCurrency(baseRetainer, currency)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt>Fra kontrakter</dt>
+              <dd className="tabular-nums">{formatCurrency(contractRetainer, currency)}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="rounded-xl border border-border bg-surface-muted/30 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft">Engangs &amp; service</p>
+          <dl className="mt-3 space-y-2 text-[13px] text-fg">
+            <div className="flex justify-between gap-2">
+              <dt className="text-fg-muted">Engangssalg (web)</dt>
+              <dd className="font-semibold tabular-nums">{formatCurrency(oneOff, currency)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-fg-muted">Serviceaftale (år)</dt>
+              <dd className="font-semibold tabular-nums">{formatCurrency(serviceYear, currency)}</dd>
+            </div>
+            {client.serviceEndsAt ?
+              <div className="flex justify-between gap-2 border-t border-border-soft pt-2">
+                <dt className="text-fg-muted">Slutdato</dt>
+                <dd className="tabular-nums">{formatIsoDateDa(client.serviceEndsAt)}</dd>
+              </div>
+            : null}
+          </dl>
+        </div>
+      </div>
+
       {commercialLog.length > 0 ?
-        <div className="mt-5">
-          <h3 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Ændringshistorik</h3>
-          <ul className="mt-2 space-y-1.5 text-[12px] text-fg-muted">
-            {commercialLog.slice(0, 8).map((e, i) => (
-              <li key={`${e.at}-${i}`}>
-                <span className="tabular-nums text-fg-quiet">{formatIsoDateDa(e.at)}</span>
-                {e.by ? ` · ${e.by}` : ""}
-                {": "}
-                {Object.entries(e.changes)
-                  .map(
-                    ([k, v]) =>
-                      `${FIELD_LABELS[/** @type {keyof typeof FIELD_LABELS} */ (k)] ?? k} ${formatCurrency(v.from ?? 0, currency)} → ${formatCurrency(v.to ?? 0, currency)}`,
-                  )
-                  .join(", ")}
-                {e.note ? ` — ${e.note}` : ""}
+        <div className="mt-4 border-t border-border-soft pt-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft">Historik</p>
+          <ul className="mt-2 space-y-2">
+            {commercialLog.slice(0, 5).map((row, i) => (
+              <li key={`${row.at}-${i}`} className="font-sans text-[12px] text-fg-muted">
+                <span className="text-fg-quiet">{formatIsoDateDa(row.at)}</span>
+                {" · "}
+                {row.by}
+                {row.note ? ` — ${row.note}` : ""}
+                {row.changes ?
+                  <span className="mt-0.5 block text-[11px] text-fg-quiet">
+                    {Object.entries(row.changes)
+                      .map(([k, v]) => {
+                        const label = FIELD_LABELS[k] ?? k;
+                        return `${label}: ${v.from ?? "—"} → ${v.to ?? "—"}`;
+                      })
+                      .join(" · ")}
+                  </span>
+                : null}
               </li>
             ))}
           </ul>

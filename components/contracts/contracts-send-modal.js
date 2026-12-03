@@ -168,6 +168,7 @@ export function ContractsSendModal({
   const [currency, setCurrency] = useState("DKK");
   const [startDate, setStartDate] = useState("");
   const [renewalDate, setRenewalDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const [noticeDays, setNoticeDays] = useState("");
   const [contactEmail, setContactEmail] = useState("");
 
@@ -323,6 +324,7 @@ export function ContractsSendModal({
       type,
       startDate: startDate || undefined,
       renewalDate: renewalDate || undefined,
+      endDate: endDate || undefined,
     });
     const emailVars = {
       ...vars,
@@ -358,6 +360,7 @@ export function ContractsSendModal({
     type,
     startDate,
     renewalDate,
+    endDate,
   ]);
 
   const submit = useCallback(async () => {
@@ -426,6 +429,7 @@ export function ContractsSendModal({
           currency,
           startDate: startDate || undefined,
           renewalDate: renewalDate || undefined,
+          endDate: endDate || undefined,
           noticeDays: Number.isFinite(noticeParsed) ? noticeParsed : undefined,
         }),
       });
@@ -470,6 +474,7 @@ export function ContractsSendModal({
     onSent,
     ownerMemberKey,
     renewalDate,
+    endDate,
     startDate,
     templateId,
     type,
@@ -942,6 +947,17 @@ export function ContractsSendModal({
                   <input
                     value={renewalDate}
                     onChange={(e) => setRenewalDate(e.target.value)}
+                    type="date"
+                    className={INPUT_CLASS}
+                  />
+                </Field>
+                <Field
+                  label="Slutdato"
+                  hint="Valgfri — aftalen markeres automatisk som afsluttet efter denne dato"
+                >
+                  <input
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
                     type="date"
                     className={INPUT_CLASS}
                   />

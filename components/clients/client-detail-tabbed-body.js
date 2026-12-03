@@ -2,6 +2,8 @@
 
 import { useSession } from "next-auth/react";
 
+import { ClientDetailActivityStream } from "@/components/clients/client-detail-activity-stream";
+import { ClientDetailAdminServiceBilling } from "@/components/clients/client-detail-admin-service-billing";
 import { ClientDetailUpsellsCard } from "@/components/clients/client-detail-upsells-card";
 import { ClientDetailBrandsPanel } from "@/components/clients/client-detail-brands-panel";
 import { ClientDetailKundeinfoPanel } from "@/components/clients/client-detail-kundeinfo-panel";
@@ -17,7 +19,7 @@ import { ClientDetailMetaCard } from "@/components/clients/client-detail-meta-ca
 import { ClientDetailNotesCard } from "@/components/clients/client-detail-notes-card";
 import { ClientDetailNpsCard } from "@/components/clients/client-detail-nps-card";
 import { ClientDetailRetainerTrendCard } from "@/components/clients/client-detail-retainer-trend-card";
-import { ClientDetailServiceMixCard } from "@/components/clients/client-detail-service-mix-card";
+import { ClientDetailServiceChecklist } from "@/components/clients/client-detail-service-checklist";
 import { ClientDetailTasksCard } from "@/components/clients/client-detail-tasks-card";
 import { TovWorkspace } from "@/components/tov/tov-workspace";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
@@ -103,6 +105,7 @@ function OverviewSection({ id, title, children }) {
  *   kundeinfoSaveUrl?: string;
  *   onUngroupBrand?: (brandSlug: string) => Promise<void>;
  *   commercialLog?: Array<{ at: string; by: string; note: string; changes: Record<string, { from: number | null; to: number | null }> }>;
+ *   latestActivity?: { at: string; kind: string; label: string } | null;
  *   onClientChanged?: () => void;
  * }} props `canEditKundeinfo` = database-tilstand (demo er skrivebeskyttet).
  */
@@ -128,6 +131,7 @@ export function ClientDetailTabbedBody({
   kundeinfoSaveUrl,
   onUngroupBrand,
   commercialLog = [],
+  latestActivity = null,
   onClientChanged,
 }) {
   const { data: session } = useSession();
@@ -190,46 +194,29 @@ export function ClientDetailTabbedBody({
                 timerLabel={kpiTimerLabel}
                 openTaskCount={openTaskCount}
                 trends={trends}
-                canEditRetainer={canEditClient && isAdmin}
-                onClientChanged={onClientChanged}
               />
-              <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-2 lg:items-start">
-                <ClientDetailDeliveryCard
-                  client={client}
-                  tasks={tasks}
-                  periodLabel={periodLabel}
-                  canEdit={canEditClient}
-                  onSaved={onClientChanged}
-                />
-                <ClientDetailNotesCard
-                  notes={notes}
-                  teamMembers={notesTeamMembers}
-                  clientSlug={client.id}
-                  canCreate={canEditClient}
-                  disabledHint={notesDisabledHint}
-                  onCreated={onClientChanged}
-                  showAllHref={isGroup ? null : undefined}
-                />
-              </div>
-            </section>
-
-            <OverviewSection id="client-section-kundeinfo" title="Kundeinfo">
-              <ClientDetailMetaCard
+              <ClientDetailDeliveryCard
                 client={client}
-                team={roster}
+                tasks={tasks}
+                periodLabel={periodLabel}
+              />
+              <ClientDetailServiceChecklist
+                client={client}
+                team={roster ?? []}
                 canEdit={canEditClient}
                 onSaved={onClientChanged}
               />
-              <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-2 lg:items-start">
-                <ClientDetailContactsCard
-                  primaryContact={client.primaryContact}
-                  secondaryContact={client.secondaryContact}
+              {!isGroup ?
+                <ClientDetailActivityStream
+                  notes={notes}
+                  latestActivity={latestActivity}
+                  lastContactedAt={client.lastContactedAt}
                   clientSlug={client.id}
-                  canEdit={canEditClient}
-                  onSaved={onClientChanged}
                 />
-                <ClientDetailContractCard contract={contract} isGroup={isGroup} />
-              </div>
+              : null}
+            </section>
+
+            <OverviewSection id="client-section-om-kunden" title="Om kunden">
               <ClientDetailKundeinfoPanel
                 clientSlug={client.id}
                 clientName={client.name}
@@ -238,6 +225,34 @@ export function ClientDetailTabbedBody({
                 onSaved={onKundeinfoSaved}
                 saveUrl={kundeinfoSaveUrl}
               />
+              <ClientDetailMetaCard
+                client={client}
+                team={roster}
+                canEdit={canEditClient}
+                onSaved={onClientChanged}
+              />
+              <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+                <ClientDetailNotesCard
+                  notes={notes}
+                  teamMembers={notesTeamMembers}
+                  clientSlug={client.id}
+                  canCreate={canEditClient}
+                  disabledHint={notesDisabledHint}
+                  onCreated={onClientChanged}
+                  showAllHref={isGroup ? null : undefined}
+                  variant="compact"
+                />
+                <div className="flex flex-col gap-[length:var(--ds-studio-stack)]">
+                  <ClientDetailContactsCard
+                    primaryContact={client.primaryContact}
+                    secondaryContact={client.secondaryContact}
+                    clientSlug={client.id}
+                    canEdit={canEditClient}
+                    onSaved={onClientChanged}
+                  />
+                  <ClientDetailContractCard contract={contract} isGroup={isGroup} />
+                </div>
+              </div>
             </OverviewSection>
 
             <OverviewSection id="client-section-okonomi" title="Økonomi & aftale">
@@ -247,6 +262,9 @@ export function ClientDetailTabbedBody({
                 canEdit={canEditClient && isAdmin}
                 onSaved={onClientChanged}
               />
+              {isAdmin ?
+                <ClientDetailAdminServiceBilling client={client} periodLabel={periodLabel} />
+              : null}
               <ClientDetailUpsellsCard
                 client={client}
                 team={roster}
@@ -259,7 +277,6 @@ export function ClientDetailTabbedBody({
                 contractDetailHref={contractDetailHref}
               />
               <ClientDetailRetainerTrendCard clientId={client.id} currency={client.currency} history={retainerHistory} />
-              <ClientDetailServiceMixCard client={client} canEdit={canEditClient} onSaved={onClientChanged} />
             </OverviewSection>
 
             <OverviewSection id="client-section-kvalitet" title="NPS & kvalitet">

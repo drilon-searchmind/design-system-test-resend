@@ -9,11 +9,18 @@ import { usePulseData } from "@/components/pulse/pulse-data-context";
 import { buildCustomerEntities, customerHref } from "@/lib/crm/client-groups";
 import { DEFAULT_AGENCY_SETTINGS } from "@/lib/crm/agency-settings";
 import { CrmHoverPopover } from "@/components/crm/crm-hover-popover";
+import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
 import { clientHealthBreakdown, MIN_HEALTH_PARTS } from "@/lib/crm/client-metrics";
-import { formatHoursBudgetPairDa } from "@/lib/crm/format-da";
+import { resolveClientMargin } from "@/lib/crm/margin-calc";
+import {
+  formatCurrencyCompact,
+  formatHoursBudgetPairDa,
+  formatHoursCompactDa,
+  formatPercent,
+} from "@/lib/crm/format-da";
 import { cn } from "@/lib/utils";
 
-const GRID = "grid grid-cols-[26px_minmax(0,1fr)_44px_52px_84px_40px] items-center gap-2";
+const GRID = "grid grid-cols-[26px_minmax(0,1fr)_44px_52px_72px_96px_40px] items-center gap-2";
 
 /**
  * Forklaring af en sundhedsscore: rå værdi, delscore og vægt pr. komponent + selve udregningen.
@@ -65,9 +72,7 @@ function HealthScoreExplanation({ breakdown }) {
 }
 
 /**
- * Sunde / usunde kunder ud fra Indeks, NPS og tidsforbrug ift. timebudget.
- * Alle aktive kunder med en score fordeles på de to lister ved grænsen for "sund"
- * (ingen kunde står i begge), sorteret bedst → dårligst hhv. dårligst → bedst, med sider.
+ * Sunde / usunde kunder ud fra Indeks, NPS og tidsforbrug ift. MRR-afledt tidsbudget.
  *
  * @param {{ kind: 'healthy' | 'unhealthy' }} props
  */
@@ -79,6 +84,12 @@ export function PulseClientRanking({ kind }) {
   const [page, setPage] = useState(1);
   const periodYear = period?.year;
   const periodMonth = period?.month;
+
+  const portfolioHours = useMemo(() => {
+    return buildCustomerEntities(clients)
+      .filter((c) => c.status === "active")
+      .reduce((s, c) => s + (Number(c.hoursThisMonth) || 0), 0);
+  }, [clients]);
 
   const { rows, unscored } = useMemo(() => {
     const scoreOptions = {
@@ -129,7 +140,7 @@ export function PulseClientRanking({ kind }) {
           {healthy ? "Ingen aktive kunder over grænsen for sund." : "Ingen aktive kunder under grænsen for sund."}
         </p>
       : <div className="mt-3 overflow-x-auto">
-          <div className="min-w-[420px]">
+          <div className="min-w-[520px]">
             <div
               className={cn(
                 GRID,
@@ -140,54 +151,114 @@ export function PulseClientRanking({ kind }) {
               <span>Kunde</span>
               <span>NPS</span>
               <span>Indeks</span>
+              <span>MRR</span>
               <span>Tid brugt</span>
               <span className="text-right">Score</span>
             </div>
-            {visible.map(({ client: c, breakdown, score }, i) => (
-              <Link
-                key={c.id}
-                href={customerHref(c)}
-                className={cn(
-                  GRID,
-                  "border-b border-border-muted py-2 text-[12.5px] last:border-0 hover:bg-surface-muted",
-                )}
-              >
-                <span className="text-[11px] tabular-nums text-fg-quiet">{offset + i + 1}</span>
-                <span className="truncate font-medium text-fg">{c.name}</span>
-                <NpsValue value={c.latestNps} />
-                <IndeksValue
-                  value={c.indeks}
-                  status={c.indeksStatus}
-                  computedAt={c.indeksComputedAt}
-                  partial={c.indeksPartial}
-                />
-                <span
+            {visible.map(({ client: c, breakdown, score }, i) => {
+              const calc = resolveClientMargin(c);
+              const budget =
+                calc.budgetHours != null && calc.budgetHours > 0 ? calc.budgetHours
+                : c.hoursBudget > 0 ? c.hoursBudget
+                : 0;
+              const over = budget > 0 && c.hoursThisMonth > budget;
+              const share =
+                portfolioHours > 0 ? c.hoursThisMonth / portfolioHours : null;
+              return (
+                <Link
+                  key={c.id}
+                  href={customerHref(c)}
                   className={cn(
-                    "tabular-nums",
-                    c.hoursBudget > 0 && c.hoursThisMonth > c.hoursBudget ? "text-agency-bad" : "text-fg-muted",
+                    GRID,
+                    "border-b border-border-muted py-2 text-[12.5px] last:border-0 hover:bg-surface-muted",
                   )}
                 >
-                  {formatHoursBudgetPairDa(c.hoursThisMonth, c.hoursBudget)}
-                </span>
-                <CrmHoverPopover
-                  align="start"
-                  title={`Sundhedsscore · ${c.name}`}
-                  content={<HealthScoreExplanation breakdown={breakdown} />}
-                  className="justify-end"
-                >
-                  <span
-                    className={cn(
-                      "text-right font-semibold tabular-nums underline decoration-dotted decoration-border underline-offset-2",
-                      score >= settings.healthyThreshold && "text-agency-ok",
-                      score >= settings.warnThreshold && score < settings.healthyThreshold && "text-agency-warn",
-                      score < settings.warnThreshold && "text-agency-bad",
-                    )}
+                  <span className="text-[11px] tabular-nums text-fg-quiet">{offset + i + 1}</span>
+                  <span className="truncate font-medium text-fg">{c.name}</span>
+                  <NpsValue value={c.latestNps} />
+                  <IndeksValue
+                    value={c.indeks}
+                    status={c.indeksStatus}
+                    computedAt={c.indeksComputedAt}
+                    partial={c.indeksPartial}
+                  />
+                  <CalcExplainPopover
+                    title={`MRR · ${c.name}`}
+                    formula="retainer (md)"
+                    rows={[
+                      {
+                        label: "Retainer",
+                        value: formatCurrencyCompact(c.retainer ?? 0, c.currency ?? "DKK"),
+                      },
+                    ]}
+                    result={{
+                      label: "MRR",
+                      value: formatCurrencyCompact(c.retainer ?? 0, c.currency ?? "DKK"),
+                    }}
                   >
-                    {score}
-                  </span>
-                </CrmHoverPopover>
-              </Link>
-            ))}
+                    <span className="tabular-nums text-fg-muted underline decoration-dotted decoration-border underline-offset-2">
+                      {formatCurrencyCompact(c.retainer ?? 0, c.currency ?? "DKK")}
+                    </span>
+                  </CalcExplainPopover>
+                  <CalcExplainPopover
+                    title={`Tid · ${c.name}`}
+                    formula="timer / MRR-tidsbudget · andel af portefølje"
+                    rows={[
+                      { label: "Registreret", value: `${formatHoursCompactDa(c.hoursThisMonth)} t` },
+                      {
+                        label: "Tidsbudget",
+                        value: budget > 0 ? `${formatHoursCompactDa(budget)} t` : "—",
+                      },
+                      {
+                        label: "Andel af portefølje",
+                        value: share != null ? formatPercent(share) : "—",
+                      },
+                    ]}
+                    result={{
+                      label: "Tid",
+                      value:
+                        budget > 0 ?
+                          formatHoursBudgetPairDa(c.hoursThisMonth, budget)
+                        : `${formatHoursCompactDa(c.hoursThisMonth)} t`,
+                    }}
+                    note="Andel = kundens timer ÷ alle aktive kunders timer i perioden."
+                  >
+                    <span
+                      className={cn(
+                        "tabular-nums underline decoration-dotted decoration-border underline-offset-2",
+                        over ? "text-agency-bad" : "text-fg-muted",
+                      )}
+                    >
+                      {budget > 0 ?
+                        formatHoursBudgetPairDa(c.hoursThisMonth, budget)
+                      : `${formatHoursCompactDa(c.hoursThisMonth)} t`}
+                      {share != null ?
+                        <span className="ml-1 text-[10px] text-fg-quiet">
+                          ({Math.round(share * 100)} %)
+                        </span>
+                      : null}
+                    </span>
+                  </CalcExplainPopover>
+                  <CrmHoverPopover
+                    align="start"
+                    title={`Sundhedsscore · ${c.name}`}
+                    content={<HealthScoreExplanation breakdown={breakdown} />}
+                    className="justify-end"
+                  >
+                    <span
+                      className={cn(
+                        "text-right font-semibold tabular-nums underline decoration-dotted decoration-border underline-offset-2",
+                        score >= settings.healthyThreshold && "text-agency-ok",
+                        score >= settings.warnThreshold && score < settings.healthyThreshold && "text-agency-warn",
+                        score < settings.warnThreshold && "text-agency-bad",
+                      )}
+                    >
+                      {score}
+                    </span>
+                  </CrmHoverPopover>
+                </Link>
+              );
+            })}
           </div>
         </div>
       }
@@ -241,7 +312,7 @@ export function PulseClientRanking({ kind }) {
               {unscored.length} aktive kunder
             </span>
           </CrmHoverPopover>{" "}
-          har mindre end to af de tre datapunkter (Indeks, NPS, timebudget) og indgår ikke.
+          har mindre end to af de tre datapunkter (Indeks, NPS, tidsbudget) og indgår ikke.
         </p>
       : null}
     </section>

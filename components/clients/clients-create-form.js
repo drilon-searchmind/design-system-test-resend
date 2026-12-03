@@ -35,7 +35,7 @@ export function ClientsCreateForm({
   const [ownerMemberKey, setOwnerMemberKey] = useState("");
   const [retainerAmount, setRetainerAmount] = useState("");
   const [currency, setCurrency] = useState("DKK");
-  const [hoursBudget, setHoursBudget] = useState("");
+  const [hourlyRate, setHourlyRate] = useState("");
   const [startedAt, setStartedAt] = useState("");
   const [npsInterval, setNpsInterval] = useState("bimonthly");
   const [leadSource, setLeadSource] = useState("");
@@ -78,8 +78,8 @@ export function ClientsCreateForm({
     const retainer = retainerAmount.trim() === "" ? Number.NaN : Number.parseFloat(retainerAmount.replace(",", "."));
     if (Number.isFinite(retainer)) body.retainerAmount = retainer;
 
-    const budget = hoursBudget.trim() === "" ? Number.NaN : Number.parseFloat(hoursBudget.replace(",", "."));
-    if (Number.isFinite(budget)) body.hoursBudget = budget;
+    const rate = hourlyRate.trim() === "" ? Number.NaN : Number.parseFloat(hourlyRate.replace(",", "."));
+    if (Number.isFinite(rate) && rate > 0) body.hourlyRate = rate;
 
     if (contactName.trim()) {
       body.primaryContact = {
@@ -99,7 +99,7 @@ export function ClientsCreateForm({
     cvr,
     currency,
     health,
-    hoursBudget,
+    hourlyRate,
     industry,
     leadSource,
     name,
@@ -208,12 +208,13 @@ export function ClientsCreateForm({
           <Field label="Valuta">
             <input value={currency} onChange={(e) => setCurrency(e.target.value)} className={clientEditInputClass} />
           </Field>
-          <Field label="Timebudget / md.">
+          <Field label="Timepris override (kr/t, valgfri)">
             <input
               type="text"
               inputMode="decimal"
-              value={hoursBudget}
-              onChange={(e) => setHoursBudget(e.target.value)}
+              placeholder="1200"
+              value={hourlyRate}
+              onChange={(e) => setHourlyRate(e.target.value)}
               className={clientEditInputClass}
             />
           </Field>

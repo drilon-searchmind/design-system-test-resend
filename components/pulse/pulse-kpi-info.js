@@ -60,11 +60,11 @@ export const KPI_INFO = {
           gennemsnit beholder som overskud på en kunde.
         </p>
         <p>
-          <strong className="text-fg">Sådan regnes det:</strong> Gennemsnittet af den månedlige
-          profitmargin, der er indtastet på hver aktiv kunde. Kunder uden margin eller med underskud
-          indgår ikke. Er der ingen, vises 25 % som udgangspunkt.
+          <strong className="text-fg">Sådan regnes det:</strong> Gennemsnit af live margin pr. aktiv
+          kunde: (retainer − timer × timepris) / retainer. Standard timepris er 1.200 kr/t (kan
+          overrides pr. kunde).
         </p>
-        <p>Marginen kommer fra kundens stamdata, så den er kun så præcis som tallene dér.</p>
+        <p>Mål ved månedsslut: mindst tocifret, helst 20 %+.</p>
       </>
     ),
   },

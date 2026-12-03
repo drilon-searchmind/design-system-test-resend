@@ -6,8 +6,6 @@ import { ClientNoteAddForm, ClientNoteRow } from "@/components/clients/client-no
 import { routes } from "@/config/routes";
 import { TEAM } from "@/lib/crm/static-data";
 
-const PREVIEW_COUNT = 5;
-
 /**
  * @param {{
  *   notes: import('@/lib/crm/client-notes').ClientNoteItem[];
@@ -17,8 +15,10 @@ const PREVIEW_COUNT = 5;
  *   disabledHint?: string;
  *   onCreated?: () => void;
  *   showAllHref?: string | null;
+ *   variant?: 'default' | 'compact';
  * }} props `showAllHref` = null skjuler "Vis alle" (fx kundegrupper). `canCreate` styrer også
  *   om rettigheds-tjekkede Redigér/Slet vises (fra i demo og på kundegrupper).
+ *   `variant: compact` = sekundær sidepanel (færre noter, mindre type).
  */
 export function ClientDetailNotesCard({
   notes,
@@ -28,23 +28,33 @@ export function ClientDetailNotesCard({
   disabledHint,
   onCreated,
   showAllHref,
+  variant = "default",
 }) {
+  const compact = variant === "compact";
+  const previewCount = compact ? 3 : 5;
   const roster = teamMembers?.length ? teamMembers : TEAM;
   const allHref =
     showAllHref === null ? null : (showAllHref ?? `${routes.clients}/${encodeURIComponent(clientSlug)}/notes`);
-  const preview = notes.slice(0, PREVIEW_COUNT);
+  const preview = notes.slice(0, previewCount);
 
   return (
-    <div className="tally-panel p-4 md:p-5">
+    <div className={compact ? "tally-panel p-3 md:p-3.5" : "tally-panel p-4 md:p-5"}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Seneste noter</h2>
+        <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
+          {compact ? "Hurtige noter" : "Seneste noter"}
+        </h2>
         {allHref ?
           <Link href={allHref} className="font-sans text-[11px] font-medium text-agency-brand hover:underline">
             Vis alle →
           </Link>
         : null}
       </div>
-      <div className="mt-3">
+      {compact ?
+        <p className="mt-1 font-sans text-[11px] text-fg-quiet">
+          Kontaktpunkter ligger i aktivitetsstrømmen ovenfor.
+        </p>
+      : null}
+      <div className={compact ? "mt-2" : "mt-3"}>
         <ClientNoteAddForm
           clientSlug={clientSlug}
           canCreate={canCreate}
@@ -53,9 +63,9 @@ export function ClientDetailNotesCard({
           compact
         />
       </div>
-      <ul className="mt-3 flex flex-col gap-3 font-sans text-sm">
+      <ul className={compact ? "mt-2 flex flex-col gap-2 font-sans text-[12px]" : "mt-3 flex flex-col gap-3 font-sans text-sm"}>
         {preview.length === 0 ? (
-          <li className="rounded-xl border border-dashed border-border bg-surface-muted/30 px-3 py-6 text-center text-[13px] text-fg-muted">
+          <li className="rounded-lg border border-dashed border-border bg-surface-muted/30 px-3 py-4 text-center text-[12px] text-fg-muted">
             Ingen noter endnu.
           </li>
         ) : (

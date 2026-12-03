@@ -4,6 +4,7 @@ import {
   extractClientIp,
   getContractSigningSession,
   submitContractSignature,
+  trackContractSigningView,
   unlockContractSigningSession,
 } from "@/lib/server/contract-signing-data";
 
@@ -36,6 +37,22 @@ export async function POST(req, ctx) {
   try {
     const body = await req.json();
     const intent = typeof body?.intent === "string" ? body.intent : "unlock";
+
+    if (intent === "track") {
+      const result = await trackContractSigningView({
+        token,
+        kind: body?.kind === "page_view" ? "page_view" : "opened",
+        page: typeof body?.page === "number" ? body.page : undefined,
+        durationMs: typeof body?.durationMs === "number" ? body.durationMs : undefined,
+        scrollPct: typeof body?.scrollPct === "number" ? body.scrollPct : undefined,
+        ip: extractClientIp(req),
+        userAgent: req.headers.get("user-agent") ?? "",
+      });
+      if (result.error) {
+        return NextResponse.json({ error: result.error }, { status: result.status ?? 400 });
+      }
+      return NextResponse.json(result);
+    }
 
     if (intent === "unlock") {
       const result = await unlockContractSigningSession({

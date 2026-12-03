@@ -7,6 +7,8 @@ import { KbAuthorFilter, defaultKbAuthorSelection } from "@/components/kb/kb-aut
 import { KbAuthorChip } from "@/components/kb/kb-author-chip";
 import { KbGridCard } from "@/components/kb/kb-grid-card";
 import { KbMultiSelectFilter, kbMatchesMultiFilter } from "@/components/kb/kb-multi-select-filter";
+import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
+import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
 import {
   PulseIconChevronDown,
   PulseIconChevronRight,
@@ -16,6 +18,12 @@ import {
 } from "@/components/pulse/pulse-icons";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { kbArticleHref } from "@/config/routes";
+import {
+  applyFilterRules,
+  KB_DIRECTORY_ACCESSORS,
+  KB_DIRECTORY_BUILTIN_PRESETS,
+  kbDirectoryFilterFields,
+} from "@/lib/crm/advanced-filter";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
 import { KNOWLEDGE_SECTIONS } from "@/lib/crm/knowledge-data";
 import { getKnowledgeSectionById } from "@/lib/crm/knowledge-data";
@@ -76,7 +84,12 @@ export function KbDirectory({
   }, [pool]);
   const authorKeys = useMemo(() => new Set(authorOptions.map((a) => a.id)), [authorOptions]);
 
-  const [q, setQ] = useState("");
+  const {
+    q,
+    setQ,
+    filterRules,
+    setFilterRules,
+  } = useDirectoryFilters({ scope: "kb-directory" });
   const [publication, setPublication] = useState("all");
   const [sort, setSort] = useState("updated");
   const [density, setDensity] = useState(compact ? "list" : "list");
@@ -87,6 +100,14 @@ export function KbDirectory({
     initialAuthorId && authorKeys.has(initialAuthorId) ?
       new Set([initialAuthorId])
     : defaultKbAuthorSelection(authorOptions),
+  );
+  const kbFilterFields = useMemo(
+    () =>
+      kbDirectoryFilterFields(
+        sectionOptions.map((s) => ({ id: s.id, label: s.label })),
+        authorOptions.map((a) => ({ id: a.id, name: a.name })),
+      ),
+    [sectionOptions, authorOptions],
   );
 
   useEffect(() => {
@@ -101,7 +122,7 @@ export function KbDirectory({
 
   const filtered = useMemo(() => {
     const ql = q.trim().toLowerCase();
-    const list = articles.filter((a) => {
+    let list = articles.filter((a) => {
       if (ql) {
         const blob = `${a.title} ${a.summary} ${a.bodyMd} ${a.slug} ${a.author?.name ?? ""}`.toLowerCase();
         if (!blob.includes(ql)) return false;
@@ -124,6 +145,8 @@ export function KbDirectory({
       return true;
     });
 
+    list = applyFilterRules(list, filterRules, KB_DIRECTORY_ACCESSORS, kbFilterFields);
+
     list.sort((a, b) => {
       if (sort === "title") return a.title.localeCompare(b.title, "da");
       if (sort === "reading") return b.readingMinutes - a.readingMinutes;
@@ -140,6 +163,8 @@ export function KbDirectory({
     sectionKeys,
     selectedAuthors,
     authorKeys,
+    filterRules,
+    kbFilterFields,
   ]);
 
   const resetFilters = () => {
@@ -210,6 +235,16 @@ export function KbDirectory({
               { id: "list", label: "", icon: () => <PulseIconList size={12} /> },
               { id: "cards", label: "", icon: () => <PulseIconGrid size={12} /> },
             ]}
+          />
+        </div>
+
+        <div className="relative z-20 w-full basis-full">
+          <AdvancedFilterBar
+            scope="kb-directory"
+            fields={kbFilterFields}
+            rules={filterRules}
+            onRulesChange={setFilterRules}
+            builtinPresets={KB_DIRECTORY_BUILTIN_PRESETS}
           />
         </div>
       </div>

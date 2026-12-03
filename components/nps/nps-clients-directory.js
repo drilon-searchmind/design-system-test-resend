@@ -12,9 +12,18 @@ import {
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { PulseSparkline } from "@/components/pulse/pulse-sparkline";
 import { routes } from "@/config/routes";
+import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
 import { CrmHoverPopover } from "@/components/crm/crm-hover-popover";
 import { HealthChip } from "@/components/crm/health-chip";
 import { StatusChip } from "@/components/crm/status-chip";
+import { useDirectoryFilters } from "@/components/crm/use-directory-filters";
+import {
+  applyFilterRules,
+  NPS_DIRECTORY_ACCESSORS,
+  NPS_DIRECTORY_BUILTIN_PRESETS,
+  PRESET_ACTIVE_ONLY,
+  npsDirectoryFilterFields,
+} from "@/lib/crm/advanced-filter";
 import { NPS_INTERVAL_DA } from "@/lib/crm/nps-intervals-da";
 import { isNpsSendEnabled, resolveNpsRecipient } from "@/lib/crm/nps-recipient";
 import { aggregateBrandClients, clientGroupHref } from "@/lib/crm/client-groups";
@@ -181,9 +190,19 @@ export function NpsClientsDirectory({
   canSend = false,
   headingId = "nps-clients-directory",
 }) {
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState("all");
+  const {
+    q,
+    setQ,
+    quickFilter: filter,
+    setQuickFilter: setFilter,
+    filterRules,
+    setFilterRules,
+  } = useDirectoryFilters({
+    scope: "nps-clients-directory",
+    defaultRules: PRESET_ACTIVE_ONLY.rules,
+  });
   const [sort, setSort] = useState("score");
+  const npsFilterFields = useMemo(() => npsDirectoryFilterFields(), []);
   const [density, setDensity] = useState("list");
   const [sendingId, setSendingId] = useState(/** @type {string | null} */ (null));
   const [assigningId, setAssigningId] = useState(/** @type {string | null} */ (null));
@@ -324,6 +343,19 @@ export function NpsClientsDirectory({
       if (filter === "noEmail" && r.recipient?.email) return false;
       return true;
     });
+    const clientsPass = new Set(
+      applyFilterRules(
+        list.map((r) => ({
+          ...r.client,
+          latestNps: r.latest?.score ?? null,
+          npsSendEnabled: r.sendEnabled,
+        })),
+        filterRules,
+        NPS_DIRECTORY_ACCESSORS,
+        npsFilterFields,
+      ).map((c) => c.id),
+    );
+    list = list.filter((r) => clientsPass.has(r.client.id));
     list = [...list];
     list.sort((a, b) => {
       if (sort === "score") {
@@ -339,7 +371,7 @@ export function NpsClientsDirectory({
       return a.client.name.localeCompare(b.client.name, "da");
     });
     return list;
-  }, [rows, q, filter, sort]);
+  }, [rows, q, filter, sort, filterRules, npsFilterFields]);
 
   /** Flad liste: kundegruppe-headere efterfulgt af deres brands (grupperet efter første forekomst). */
   const flat = useMemo(() => {
@@ -426,6 +458,17 @@ export function NpsClientsDirectory({
               { id: "list", label: "", icon: () => <PulseIconList size={12} /> },
               { id: "cards", label: "", icon: () => <PulseIconGrid size={12} /> },
             ]}
+          />
+        </div>
+
+        <div className="w-full basis-full">
+          <AdvancedFilterBar
+            scope="nps-clients-directory"
+            fields={npsFilterFields}
+            rules={filterRules}
+            onRulesChange={setFilterRules}
+            builtinPresets={NPS_DIRECTORY_BUILTIN_PRESETS}
+            defaultRules={PRESET_ACTIVE_ONLY.rules}
           />
         </div>
       </div>

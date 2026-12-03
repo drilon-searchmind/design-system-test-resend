@@ -1,5 +1,6 @@
+import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
 import { PulseKpiCard } from "@/components/pulse/pulse-kpi-card";
-import { formatCompactNumber, formatPercent } from "@/lib/crm/format-da";
+import { formatCompactNumber, formatHoursCompactDa, formatPercent } from "@/lib/crm/format-da";
 
 /**
  * @param {{
@@ -30,22 +31,86 @@ export function WorkloadSummaryStrip({
 
   return (
     <section className="grid gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
-      <PulseKpiCard label="Åbne opgaver" value={String(openTasks)} tone={backlogTone} />
-      <PulseKpiCard
-        label="Forbrug / tildelt"
-        value={assigned > 0 ? formatPercent(util) : "—"}
-        tone={utilTone}
-      />
-      <PulseKpiCard
-        label="Tildelt vs. kapacitet"
-        value={capacity > 0 ? formatPercent(sellThrough) : "—"}
-        tone={sellTone}
-      />
-      <PulseKpiCard
-        label="Fakturerbare timer"
-        value={`${formatCompactNumber(billableHoursMonth)} t`}
-        tone="brand"
-      />
+      <CalcExplainPopover
+        title="Åbne opgaver"
+        formula="count(åbne opgaver i porteføljen)"
+        rows={[
+          { label: "Åbne", value: String(openTasks) },
+          { label: "Høj prioritet", value: String(openHigh) },
+          { label: "Overskredet", value: String(openOverdue) },
+        ]}
+        result={{ label: "Åbne opgaver", value: String(openTasks) }}
+        className="w-full"
+      >
+        <PulseKpiCard label="Åbne opgaver" value={String(openTasks)} tone={backlogTone} className="w-full" />
+      </CalcExplainPopover>
+
+      <CalcExplainPopover
+        title="Forbrug / tildelt"
+        formula="tracked ÷ assigned"
+        rows={[
+          { label: "Registreret (tracked)", value: `${formatHoursCompactDa(tracked)} t` },
+          { label: "Tildelt (assigned)", value: `${formatHoursCompactDa(assigned)} t` },
+        ]}
+        result={{
+          label: "Forbrug",
+          value: assigned > 0 ? formatPercent(util) : "—",
+        }}
+        note="Over 100 % betyder mere tid registreret end estimeret/tildelt."
+        className="w-full"
+      >
+        <PulseKpiCard
+          label="Forbrug / tildelt"
+          value={assigned > 0 ? formatPercent(util) : "—"}
+          tone={utilTone}
+          className="w-full"
+        />
+      </CalcExplainPopover>
+
+      <CalcExplainPopover
+        title="Tildelt vs. kapacitet"
+        formula="assigned ÷ capacity"
+        rows={[
+          { label: "Tildelt", value: `${formatHoursCompactDa(assigned)} t` },
+          { label: "Kapacitet", value: `${formatHoursCompactDa(capacity)} t` },
+        ]}
+        result={{
+          label: "Sell-through",
+          value: capacity > 0 ? formatPercent(sellThrough) : "—",
+        }}
+        note="Hvor meget af teamets kapacitet der er solgt/tildelt."
+        className="w-full"
+      >
+        <PulseKpiCard
+          label="Tildelt vs. kapacitet"
+          value={capacity > 0 ? formatPercent(sellThrough) : "—"}
+          tone={sellTone}
+          className="w-full"
+        />
+      </CalcExplainPopover>
+
+      <CalcExplainPopover
+        title="Fakturerbare timer"
+        formula="Σ billable time entries (perioden)"
+        rows={[
+          {
+            label: "Fakturerbare timer",
+            value: `${formatCompactNumber(billableHoursMonth)} t`,
+          },
+        ]}
+        result={{
+          label: "Fakturerbare",
+          value: `${formatCompactNumber(billableHoursMonth)} t`,
+        }}
+        className="w-full"
+      >
+        <PulseKpiCard
+          label="Fakturerbare timer"
+          value={`${formatCompactNumber(billableHoursMonth)} t`}
+          tone="brand"
+          className="w-full"
+        />
+      </CalcExplainPopover>
     </section>
   );
 }

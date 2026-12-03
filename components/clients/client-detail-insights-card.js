@@ -1,7 +1,14 @@
+import { resolveClientMargin } from "@/lib/crm/margin-calc";
 import { formatPercent, formatHoursCompactDa } from "@/lib/crm/format-da";
 import { cn } from "@/lib/utils";
 
-function collectInsights(client, utilRatio) {
+/**
+ * @param {import('@/lib/crm/static-data').CLIENTS[number]} client
+ * @param {number} utilRatio
+ * @param {number | null} budgetHours
+ * @param {number | null} margin
+ */
+function collectInsights(client, utilRatio, budgetHours, margin) {
   /** @type {Array<{ severity: 'bad'|'warn'|'neutral'; label: string; body: string }>} */
   const list = [];
 
@@ -19,18 +26,24 @@ function collectInsights(client, utilRatio) {
       body: "Advarselsniveau — dokumentér konkrete aftaler før næste større leverance.",
     });
   }
-  if (utilRatio > 1) {
+  if (budgetHours != null && budgetHours > 0 && utilRatio > 1) {
     list.push({
       severity: "bad",
-      label: "Timebudget",
-      body: `Tidsforbruget overstiger aftalt månedbudget (${formatHoursCompactDa(client.hoursThisMonth)} / ${formatHoursCompactDa(client.hoursBudget)} t · ${formatPercent(utilRatio)} udnyttelse).`,
+      label: "Tidsbudget (MRR)",
+      body: `Tidsforbruget overstiger MRR-afledt månedbudget (${formatHoursCompactDa(client.hoursThisMonth)} / ${formatHoursCompactDa(budgetHours)} t · ${formatPercent(utilRatio)} udnyttelse).`,
     });
   }
-  if (client.monthlyProfitMargin < 0) {
+  if (margin != null && margin < 0) {
     list.push({
       severity: "bad",
       label: "Margin",
-      body: `Negativ leverancemargin denne måned (${formatPercent(client.monthlyProfitMargin)}) — revisér prismodel eller scope.`,
+      body: `Negativ leverancemargin denne måned (${formatPercent(margin)}) — revisér prismodel eller scope.`,
+    });
+  } else if (margin != null && margin < 0.1) {
+    list.push({
+      severity: "warn",
+      label: "Margin",
+      body: `Margin under 10 % (${formatPercent(margin)}) — mål er tocifret / helst 20 %+ ved månedsslut.`,
     });
   }
 
@@ -89,12 +102,15 @@ function collectInsights(client, utilRatio) {
 }
 
 /**
- * Automatisk konsolidering af signaler ud fra eksisterende kunde-felt (kun mock).
+ * Automatisk konsolidering af signaler ud fra eksisterende kunde-felt.
  * @param {{ client: import('@/lib/crm/static-data').CLIENTS[number] }} props
  */
 export function ClientDetailInsightsCard({ client }) {
-  const utilRatio = client.hoursBudget > 0 ? client.hoursThisMonth / client.hoursBudget : 0;
-  const bullets = collectInsights(client, utilRatio);
+  const calc = resolveClientMargin(client);
+  const budgetHours = calc.budgetHours;
+  const utilRatio =
+    budgetHours != null && budgetHours > 0 ? client.hoursThisMonth / budgetHours : 0;
+  const bullets = collectInsights(client, utilRatio, budgetHours, calc.margin);
 
   return (
     <div className="tally-panel p-4 md:p-5">
@@ -102,7 +118,7 @@ export function ClientDetailInsightsCard({ client }) {
         Signals & KPI-hints
       </h2>
       <p className="mt-2 font-sans text-[11px] leading-snug text-fg-muted">
-        Afledt af sundhedstag, margin, udnyttelse, NPS og tags — erstattes af playbook-triggers på DB.
+        Afledt af sundhedstag, margin (MRR ÷ tid), udnyttelse, NPS og tags.
       </p>
       <ul className="mt-4 flex flex-col gap-3 font-sans text-[13px]">
         {bullets.map((b, idx) => (
