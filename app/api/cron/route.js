@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { syncApexIndeks } from "@/lib/server/apex-indeks-sync";
 import { expireContractsPastEndDate } from "@/lib/server/contract-change-draft";
 import { processContractSigningReminders } from "@/lib/server/contract-reminders-data";
+import { purgeDiscardedMeetingDrafts } from "@/lib/server/meeting-drafts-data";
 import { processNpsScheduledSends } from "@/lib/server/nps-scheduled-send";
 
 /**
@@ -38,7 +39,19 @@ export async function GET(request) {
       ok: false,
       error: err instanceof Error ? err.message : "Apex Indeks-sync fejlede",
     }));
-    return NextResponse.json({ ok: true, nps, contractReminders, contractExpiry, apexIndeks });
+    const meetingDraftsPurge = await purgeDiscardedMeetingDrafts().catch((err) => ({
+      ok: false,
+      deleted: 0,
+      error: err instanceof Error ? err.message : "Kladder-purge fejlede",
+    }));
+    return NextResponse.json({
+      ok: true,
+      nps,
+      contractReminders,
+      contractExpiry,
+      apexIndeks,
+      meetingDraftsPurge,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Cron failed";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test lib/crm/meeting-drafts.test.js",
     "clear-demo": "node --env-file=.env scripts/run-clear-demo.mjs",
     "fetch-clickup-customers": "node --env-file=.env scripts/run-fetch-clickup-customers.mjs",
     "fetch-clickup-users": "node --env-file=.env scripts/run-fetch-clickup-users.mjs",

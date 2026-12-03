@@ -249,6 +249,7 @@ const ICONS = {
   nps: IconSparkle,
   tov: IconVoice,
   kb: IconDoc,
+  kladder: IconDoc,
   toolbox: IconToolbox,
   team: IconUser,
   users: IconShield,

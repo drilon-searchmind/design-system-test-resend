@@ -24,6 +24,8 @@ export const routes = {
   team: "/team",
   users: "/users",
   notifications: "/notifications",
+  /** Meeting note drafts from Claude (author-only until published) */
+  kladder: "/kladder",
   reports: "/reports",
   toolbox: "/toolbox",
   chat: "/chat",

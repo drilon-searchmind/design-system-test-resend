@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
+import { useMeetingDraftsCount } from "@/components/crm/use-meeting-drafts-count";
+import { BRAND_LOGO_SIZE, BrandLogo } from "@/components/layout/brand-logo";
 import { routes } from "@/config/routes";
 import { CRM_NAV_GROUPS, CRM_NAV_ITEMS } from "@/lib/crm/nav-config";
 import { cn } from "@/lib/utils";
 
-import { BRAND_LOGO_SIZE, BrandLogo } from "@/components/layout/brand-logo";
 import { CrmNavIcon, IconMenu, IconMenuL, IconSettings } from "./icons";
 
 function isNavActive(pathname, href, itemId) {
@@ -39,6 +40,7 @@ export function CrmSidebar({
   const { data: session } = useSession();
   const isAdmin = session?.user?.isAdmin === true;
   const navItems = CRM_NAV_ITEMS.filter((item) => !item.hidden && (!item.adminOnly || isAdmin));
+  const { count: kladderCount } = useMeetingDraftsCount();
 
   return (
     <aside
@@ -118,7 +120,7 @@ export function CrmSidebar({
               const active = isNavActive(pathname, href, item.id);
               const itemClass = cn(
                 "mb-0.5 flex h-8 items-center gap-2.5 rounded-xl text-[13px] transition-colors",
-                collapsed ? "justify-center px-0" : "px-2.5",
+                collapsed ? "relative justify-center px-0" : "px-2.5",
                 active
                   ? "bg-surface-active font-medium text-fg"
                   : "font-normal text-fg-muted hover:bg-surface-muted hover:text-fg",
@@ -142,7 +144,18 @@ export function CrmSidebar({
                   className={itemClass}
                 >
                   {iconWrap}
-                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                  {!collapsed ?
+                    <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                      <span className="truncate">{item.label}</span>
+                      {item.badge === "kladder" && kladderCount > 0 ?
+                        <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-agency-warn px-1 font-sans text-[10px] font-semibold tabular-nums text-white">
+                          {kladderCount > 99 ? "99+" : kladderCount}
+                        </span>
+                      : null}
+                    </span>
+                  : item.badge === "kladder" && kladderCount > 0 ?
+                    <span className="absolute right-1 top-1 size-1.5 rounded-full bg-agency-warn" aria-hidden />
+                  : null}
                 </Link>
               );
             })}

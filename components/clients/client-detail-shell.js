@@ -13,6 +13,7 @@ import {
   ClientDetailTabbedBody,
 } from "@/components/clients/client-detail-tabbed-body";
 import { ClientDetailHeader } from "@/components/clients/client-detail-header";
+import { ClientMeetingDraftsBanner } from "@/components/clients/client-meeting-drafts-banner";
 import { ReportPeriodPicker } from "@/components/crm/report-period-picker";
 import { useDataSource } from "@/components/crm/use-data-source";
 import { routes } from "@/config/routes";
@@ -392,6 +393,10 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
             </div>
           }
         />
+
+        {!editing && !isGroupPage ?
+          <ClientMeetingDraftsBanner clientId={String(c.id)} clientName={String(c.name ?? "")} />
+        : null}
 
         {editing && draft ? (
           <ClientDetailEditForm draft={draft} onChange={setDraft} team={teamPicklist} />

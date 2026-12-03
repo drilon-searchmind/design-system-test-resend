@@ -6,6 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { CrmNotificationBell } from "@/components/crm/crm-notification-bell";
 import { CrmTimerChip } from "@/components/crm/crm-timer-chip";
+import { MeetingDraftsPendingBar } from "@/components/crm/meeting-drafts-pending-bar";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { routes } from "@/config/routes";
 import { shellPaddingX } from "@/config/shell";
@@ -45,6 +46,7 @@ export function CrmTopbar({ title, onOpenNav, className }) {
             <IconMenu size={18} />
           </button>
           <CrmTimerChip />
+          {email ? <MeetingDraftsPendingBar /> : null}
           {/* Page headings render their own title; keep this for screen readers only. */}
           <span className="sr-only">{title}</span>
         </div>
