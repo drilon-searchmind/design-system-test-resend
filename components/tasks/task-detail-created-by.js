@@ -3,6 +3,7 @@
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { TaskPriorityChip } from "@/components/crm/task-priority-chip";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 
 /**
  * @param {{
@@ -30,7 +31,7 @@ export function TaskDetailCreatedBy({ creator, createdAt = "", priority }) {
       <span className="font-medium text-fg">{label}</span>
       <span className="text-fg-quiet">·</span>
       <span className="tabular-nums text-fg-soft">{dateLabel}</span>
-      {priority ?
+      {SHOW_TASK_PRIORITY && priority ?
         <>
           <span className="text-fg-quiet">·</span>
           <TaskPriorityChip priority={priority} />

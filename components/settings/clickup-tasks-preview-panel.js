@@ -3,12 +3,13 @@
 import { useMemo, useState } from "react";
 
 import { ClickUpSyncPreviewPanel } from "@/components/settings/clickup-sync-preview-panel";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 
 const TASK_FIELD_LABELS = {
   name: "Titel",
   title: "Titel",
   status: "Status",
-  priority: "Prioritet",
+  ...(SHOW_TASK_PRIORITY ? { priority: "Prioritet" } : {}),
   clientName: "Kunde (1337 OS)",
   clientSlug: "Kunde",
   clientCvr: "CVR",

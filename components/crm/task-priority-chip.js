@@ -1,3 +1,4 @@
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { cn } from "@/lib/utils";
 
 const MAP = {
@@ -16,6 +17,7 @@ const LABEL = {
  * @param {{ priority: 'high' | 'medium' | 'low'; className?: string }} props
  */
 export function TaskPriorityChip({ priority, className }) {
+  if (!SHOW_TASK_PRIORITY) return null;
   return (
     <span
       className={cn(

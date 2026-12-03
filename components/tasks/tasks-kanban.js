@@ -8,6 +8,7 @@ import { Confetti, makeConfettiPieces } from "@/components/tasks/confetti";
 import { TaskGridCard } from "@/components/tasks/task-grid-card";
 import { taskHref } from "@/config/routes";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { taskIsDone, taskIsOverdue } from "@/lib/crm/task-utils";
 import { usePersistedState } from "@/lib/use-persisted-state";
 import { cn } from "@/lib/utils";
@@ -45,13 +46,20 @@ function CompactCard({ row, dueReferenceIso }) {
       )}
     >
       <div className="flex items-start gap-2">
-        <span
-          className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", PRIORITY_DOT[row.priority] ?? PRIORITY_DOT.low)}
-          title={`Prioritet: ${row.priority}`}
-        />
+        {SHOW_TASK_PRIORITY ?
+          <span
+            className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", PRIORITY_DOT[row.priority] ?? PRIORITY_DOT.low)}
+            title={`Prioritet: ${row.priority}`}
+          />
+        : null}
         <span className="line-clamp-2 font-sans text-[12.5px] font-medium leading-snug text-fg">{row.title}</span>
       </div>
-      <div className="flex items-center gap-2 pl-3.5 text-[10.5px] text-fg-muted">
+      <div
+        className={cn(
+          "flex items-center gap-2 text-[10.5px] text-fg-muted",
+          SHOW_TASK_PRIORITY && "pl-3.5",
+        )}
+      >
         <span
           className="flex size-4 shrink-0 items-center justify-center rounded text-[8px] font-semibold text-white"
           style={{ background: `oklch(62% 0.14 ${row.clientHue})` }}

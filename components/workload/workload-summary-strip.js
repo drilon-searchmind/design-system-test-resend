@@ -27,7 +27,7 @@ export function WorkloadSummaryStrip({
 
   const utilTone = util > 1.05 ? "bad" : util > 0.95 ? "warn" : util >= 0.75 ? "ok" : "brand";
   const sellTone = sellThrough > 1 ? "bad" : sellThrough > 0.92 ? "warn" : sellThrough > 0.75 ? "ok" : "brand";
-  const backlogTone = openOverdue > 0 ? "bad" : openHigh > 4 ? "warn" : openTasks > 12 ? "warn" : "ok";
+  const backlogTone = openOverdue > 0 ? "bad" : openTasks > 12 ? "warn" : "ok";
 
   return (
     <section className="grid items-stretch gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
@@ -37,7 +37,6 @@ export function WorkloadSummaryStrip({
         formula="count(åbne opgaver i porteføljen)"
         rows={[
           { label: "Åbne", value: String(openTasks) },
-          { label: "Høj prioritet", value: String(openHigh) },
           { label: "Overskredet", value: String(openOverdue) },
         ]}
         result={{ label: "Åbne opgaver", value: String(openTasks) }}

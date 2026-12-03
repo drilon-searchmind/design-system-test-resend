@@ -101,7 +101,7 @@ export function TaskSubtasksSection({
       {creating ?
         <div className="mt-3 border-t border-border-soft pt-3">
           <p className="mb-3 font-sans text-[12px] text-fg-muted">
-            Delopgaver arver kunde og prioritet fra «{parentTaskTitle}».
+            Delopgaver arver kunde fra «{parentTaskTitle}».
           </p>
           <TasksCreateForm
             variant="card"

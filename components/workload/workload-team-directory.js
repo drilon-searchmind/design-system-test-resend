@@ -13,10 +13,14 @@ import { LoadIndexFormulaHintContent } from "@/components/workload/load-index-fo
 import { useDataSource } from "@/components/crm/use-data-source";
 import { routes, workloadMemberHref } from "@/config/routes";
 import { DEPARTMENTS as DEMO_DEPARTMENTS } from "@/lib/crm/static-data";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { cn } from "@/lib/utils";
 
-const GRID =
+const GRID_WITH_HP =
   "grid-cols-[minmax(160px,1.4fr)_minmax(52px,0.45fr)_minmax(52px,0.45fr)_minmax(44px,0.38fr)_minmax(44px,0.38fr)_minmax(44px,0.38fr)_minmax(120px,0.95fr)_minmax(72px,0.6fr)]";
+const GRID_NO_HP =
+  "grid-cols-[minmax(160px,1.4fr)_minmax(52px,0.45fr)_minmax(52px,0.45fr)_minmax(44px,0.38fr)_minmax(44px,0.38fr)_minmax(120px,0.95fr)_minmax(72px,0.6fr)]";
+const GRID = SHOW_TASK_PRIORITY ? GRID_WITH_HP : GRID_NO_HP;
 
 const workloadHeaderHintClass =
   "font-[inherit] text-[inherit] underline decoration-dotted decoration-border/80 underline-offset-2 hover:text-fg";
@@ -187,9 +191,11 @@ export function WorkloadTeamDirectory({ rows, departments }) {
                   <PulseIconChevronDown className={cn("inline", sort === "open" ? "opacity-100" : "opacity-35")} />
                 </button>
               </span>
-              <WorkloadHeaderHint align="center" title="HP — høj prioritet" className="block text-center" label="HP">
-                Antal åbne opgaver med høj prioritet.
-              </WorkloadHeaderHint>
+              {SHOW_TASK_PRIORITY ?
+                <WorkloadHeaderHint align="center" title="HP — høj prioritet" className="block text-center" label="HP">
+                  Antal åbne opgaver med høj prioritet.
+                </WorkloadHeaderHint>
+              : null}
               <WorkloadHeaderHint
                 align="center"
                 title="Økr. — overskredet"
@@ -258,7 +264,9 @@ export function WorkloadTeamDirectory({ rows, departments }) {
                   </span>
                   <span className="text-[11px] tabular-nums text-fg">{r.member.weeklyHours}</span>
                   <span className="text-[11px] tabular-nums text-fg">{r.openCount}</span>
-                  <span className="text-center text-[11px] tabular-nums text-fg">{r.highCount}</span>
+                  {SHOW_TASK_PRIORITY ?
+                    <span className="text-center text-[11px] tabular-nums text-fg">{r.highCount}</span>
+                  : null}
                   <span
                     className={cn(
                       "text-center text-[11px] tabular-nums",

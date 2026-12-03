@@ -106,7 +106,6 @@ export function CalendarFiltersBar({
               className="h-8 rounded-md border border-border bg-surface-muted px-2 text-[12px] text-fg outline-none focus-visible:ring-2 focus-visible:ring-agency-brand"
             >
               <option value="due">Deadline</option>
-              <option value="prio">Prioritet</option>
               <option value="title">Titel</option>
             </select>
           </label>

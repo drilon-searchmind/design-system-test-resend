@@ -26,10 +26,14 @@ import { memberProfileHref, routes } from "@/config/routes";
 import { useDataSource } from "@/components/crm/use-data-source";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { DEPARTMENTS as DEMO_DEPARTMENTS } from "@/lib/crm/static-data";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { cn } from "@/lib/utils";
 
-const GRID =
+const GRID_WITH_HP =
   "grid-cols-[minmax(220px,2.4fr)_minmax(52px,0.48fr)_minmax(72px,0.58fr)_minmax(40px,0.36fr)_minmax(40px,0.36fr)_minmax(52px,0.46fr)_minmax(120px,0.95fr)_36px]";
+const GRID_NO_HP =
+  "grid-cols-[minmax(220px,2.4fr)_minmax(52px,0.48fr)_minmax(72px,0.58fr)_minmax(40px,0.36fr)_minmax(52px,0.46fr)_minmax(120px,0.95fr)_36px]";
+const GRID = SHOW_TASK_PRIORITY ? GRID_WITH_HP : GRID_NO_HP;
 
 const rosterHeaderHintClass =
   "font-[inherit] text-[inherit] underline decoration-dotted decoration-border/80 underline-offset-2 hover:text-fg";
@@ -373,14 +377,16 @@ export function TeamRosterDirectory({
                 <PulseIconChevronDown className={cn("inline", sort === "open" ? "opacity-100" : "opacity-35")} />
               </button>
             </span>
-            <RosterHeaderHint
-              align="center"
-              title="HP — høj prioritet"
-              className="block text-center"
-              label="HP"
-            >
-              Antal åbne opgaver med høj prioritet.
-            </RosterHeaderHint>
+            {SHOW_TASK_PRIORITY ?
+              <RosterHeaderHint
+                align="center"
+                title="HP — høj prioritet"
+                className="block text-center"
+                label="HP"
+              >
+                Antal åbne opgaver med høj prioritet.
+              </RosterHeaderHint>
+            : null}
             <RosterHeaderHint
               align="center"
               title="Økr. — overskredet"
@@ -481,7 +487,9 @@ export function TeamRosterDirectory({
                   </span>
                 )}
                 <span className="self-center text-center text-[11px] tabular-nums text-fg">{r.openCount}</span>
-                <span className="self-center text-center text-[11px] tabular-nums text-fg">{r.highCount}</span>
+                {SHOW_TASK_PRIORITY ?
+                  <span className="self-center text-center text-[11px] tabular-nums text-fg">{r.highCount}</span>
+                : null}
                 <span
                   className={cn(
                     "self-center text-center text-[11px] tabular-nums",

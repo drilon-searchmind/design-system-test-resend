@@ -8,6 +8,7 @@ import { TaskFieldStatusHint } from "@/components/tasks/task-detail-inline-field
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatHoursCompactDa, formatHoursDecimalDa, formatIsoDateDa } from "@/lib/crm/format-da";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { taskDaysUntilDue, taskIsOverdue } from "@/lib/crm/task-utils";
 import { cn } from "@/lib/utils";
 
@@ -363,23 +364,25 @@ export function TaskDetailProperties({
         onSave={onSave}
       />
 
-      <PropertyCell label={task.isSubTask ? "Prioritet (arvet)" : "Prioritet"} status={fieldStatus.priority}>
-        {readOnly || task.isSubTask ?
-          <ReadOnlyValue>{priorityLabel}</ReadOnlyValue>
-        : <select
-            value={task.priority}
-            aria-label="Prioritet"
-            onChange={(e) => void onSave("priority", { priority: e.target.value }, { priority: e.target.value })}
-            className={INLINE_CONTROL}
-          >
-            {PRIORITY_OPTIONS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        }
-      </PropertyCell>
+      {SHOW_TASK_PRIORITY ?
+        <PropertyCell label={task.isSubTask ? "Prioritet (arvet)" : "Prioritet"} status={fieldStatus.priority}>
+          {readOnly || task.isSubTask ?
+            <ReadOnlyValue>{priorityLabel}</ReadOnlyValue>
+          : <select
+              value={task.priority}
+              aria-label="Prioritet"
+              onChange={(e) => void onSave("priority", { priority: e.target.value }, { priority: e.target.value })}
+              className={INLINE_CONTROL}
+            >
+              {PRIORITY_OPTIONS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          }
+        </PropertyCell>
+      : null}
 
       <PropertyCell label="Disciplin" status={fieldStatus.dept}>
         {readOnly ?

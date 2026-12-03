@@ -13,6 +13,7 @@ import {
 } from "@/components/pulse/pulse-icons";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { TaskPriorityChip } from "@/components/crm/task-priority-chip";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +23,11 @@ const SCOPE_DA = {
   any: "Alle typer",
 };
 
-const GRID =
+const GRID_WITH_PRIO =
   "grid-cols-[minmax(220px,2.2fr)_minmax(124px,0.92fr)_minmax(94px,0.85fr)_minmax(40px,0.38fr)_minmax(74px,0.72fr)_minmax(80px,0.74fr)_minmax(92px,0.85fr)_minmax(104px,0.92fr)_36px]";
+const GRID_NO_PRIO =
+  "grid-cols-[minmax(220px,2.2fr)_minmax(124px,0.92fr)_minmax(94px,0.85fr)_minmax(40px,0.38fr)_minmax(80px,0.74fr)_minmax(92px,0.85fr)_minmax(104px,0.92fr)_36px]";
+const GRID = SHOW_TASK_PRIORITY ? GRID_WITH_PRIO : GRID_NO_PRIO;
 
 /**
  * @typedef {{ id: string; name: string; hint: string; dept: string; defaultPriority: string; defaultDueOffsetDays: number; estHours: number; scope: string; active: boolean; updatedAt: string; usedCount: number; billable?: boolean }} TemplateWireLike
@@ -170,7 +174,7 @@ export function TemplatesDirectory({
                 Anvendelser {sort === "used" ? <PulseIconChevronDown className="inline opacity-70" /> : null}
               </button>
               <span>Aktiv</span>
-              <span>Prio</span>
+              {SHOW_TASK_PRIORITY ? <span>Prio</span> : null}
               <span>Deadline (+d)</span>
               <span>Est.</span>
               <button
@@ -222,12 +226,14 @@ export function TemplatesDirectory({
                       {row.active ? "Aktiv" : "Arkiv"}
                     </span>
                   </div>
-                  <div className="flex items-center">
-                    <TaskPriorityChip
-                      priority={row.defaultPriority === "high" || row.defaultPriority === "low" ? row.defaultPriority : "medium"}
-                      className="scale-95 origin-left"
-                    />
-                  </div>
+                  {SHOW_TASK_PRIORITY ?
+                    <div className="flex items-center">
+                      <TaskPriorityChip
+                        priority={row.defaultPriority === "high" || row.defaultPriority === "low" ? row.defaultPriority : "medium"}
+                        className="scale-95 origin-left"
+                      />
+                    </div>
+                  : null}
                   <span className="text-[12px] tabular-nums text-fg">{row.defaultDueOffsetDays} d</span>
                   <span className="text-[12px] tabular-nums text-fg">{row.estHours} t</span>
                   <div className="flex min-w-0 flex-col gap-0.5">

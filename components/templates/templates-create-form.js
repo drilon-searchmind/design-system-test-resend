@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -135,21 +136,23 @@ export function TemplatesCreateForm({
             showQuickActions
           />
         </div>
-        <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
-          <span>Prioritet (standard)</span>
-          <select
-            value={defaultPriority}
-            onChange={(e) => setDefaultPriority(e.target.value)}
-            className={cn(
-              "rounded-md border border-border bg-surface-muted px-3 py-2 font-sans text-[13px] text-fg",
-              "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
-            )}
-          >
-            <option value="high">Høj</option>
-            <option value="medium">Medium</option>
-            <option value="low">Lav</option>
-          </select>
-        </label>
+        {SHOW_TASK_PRIORITY ?
+          <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
+            <span>Prioritet (standard)</span>
+            <select
+              value={defaultPriority}
+              onChange={(e) => setDefaultPriority(e.target.value)}
+              className={cn(
+                "rounded-md border border-border bg-surface-muted px-3 py-2 font-sans text-[13px] text-fg",
+                "outline-none focus-visible:ring-2 focus-visible:ring-agency-brand",
+              )}
+            >
+              <option value="high">Høj</option>
+              <option value="medium">Medium</option>
+              <option value="low">Lav</option>
+            </select>
+          </label>
+        : null}
         <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
           <span>Kundetype</span>
           <select

@@ -52,10 +52,6 @@ export function WorkloadDemandCard({ demand }) {
                 Åbne: <span className="tabular-nums text-fg">{r.open}</span>
               </span>
               <span>
-                Høj prio:{" "}
-                <span className={cn("tabular-nums", r.high > 0 ? "text-agency-warn" : "text-fg")}>{r.high}</span>
-              </span>
-              <span>
                 Overskr.:{" "}
                 <span className={cn("tabular-nums", r.overdue > 0 ? "text-agency-bad" : "text-fg")}>{r.overdue}</span>
               </span>

@@ -243,7 +243,6 @@ export function WorkloadMemberPortfolio() {
       </section>
 
       <p className="font-sans text-[11px] text-fg-quiet">
-        {openStats.high} høj prioritet ·{" "}
         <span className={openStats.overdue > 0 ? "font-semibold text-agency-bad" : "text-fg-muted"}>
           {openStats.overdue} overskredet
         </span>

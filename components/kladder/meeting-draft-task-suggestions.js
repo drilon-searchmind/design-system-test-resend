@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { routes } from "@/config/routes";
+import { addBusinessDaysIso } from "@/lib/crm/date-business";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { cn } from "@/lib/utils";
 
@@ -15,17 +16,13 @@ import { cn } from "@/lib/utils";
  *   assigneeMemberKey: string | null;
  *   departmentKey: string | null;
  *   priority: string;
- *   dueInDays: number;
+ *   dueDate: string;
  *   rationale: string;
  *   selected: boolean;
  * }} SuggestionRow
  */
 
-const PRIORITY_OPTIONS = [
-  { value: "high", label: "Høj" },
-  { value: "medium", label: "Middel" },
-  { value: "low", label: "Lav" },
-];
+const DEFAULT_DUE_WEEKDAYS = 5;
 
 /**
  * Review Claude-suggested tasks from a meeting draft: tick, edit, bundle, create.
@@ -46,6 +43,8 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [notice, setNotice] = useState(/** @type {string | null} */ (null));
   const [modelUsed, setModelUsed] = useState(/** @type {string | null} */ (null));
+
+  const defaultDueDate = useMemo(() => addBusinessDaysIso(new Date(), DEFAULT_DUE_WEEKDAYS), []);
 
   const selectedCount = useMemo(
     () => suggestions.filter((s) => s.selected).length,
@@ -87,6 +86,7 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error ?? "Kunne ikke foreslå opgaver");
       const rows = Array.isArray(data.suggestions) ? data.suggestions : [];
+      const dueDefault = addBusinessDaysIso(new Date(), DEFAULT_DUE_WEEKDAYS);
       setSuggestions(
         rows.map((r) => ({
           id: String(r.id),
@@ -95,7 +95,7 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
           assigneeMemberKey: r.assigneeMemberKey ? String(r.assigneeMemberKey) : null,
           departmentKey: r.departmentKey ? String(r.departmentKey) : null,
           priority: String(r.priority ?? "medium"),
-          dueInDays: typeof r.dueInDays === "number" ? r.dueInDays : 7,
+          dueDate: dueDefault,
           rationale: String(r.rationale ?? ""),
           selected: r.selected !== false,
         })),
@@ -126,6 +126,7 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
     setError(null);
     const bundleId = `bundle-${Date.now()}`;
     const titles = selected.map((s) => s.title).filter(Boolean);
+    const dueDates = selected.map((s) => s.dueDate).filter(Boolean).toSorted();
     const /** @type {SuggestionRow} */ bundled = {
       id: bundleId,
       title: titles.length <= 2 ? titles.join(" + ") : `${titles[0]} m.fl.`,
@@ -138,14 +139,14 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
       assigneeMemberKey: selected[0]?.assigneeMemberKey ?? null,
       departmentKey: selected[0]?.departmentKey ?? null,
       priority: selected.some((s) => s.priority === "high") ? "high" : selected[0]?.priority ?? "medium",
-      dueInDays: Math.min(...selected.map((s) => s.dueInDays || 7)),
+      dueDate: dueDates[0] || defaultDueDate,
       rationale: `Samlet fra ${selected.length} forslag`,
       selected: true,
     };
     const drop = new Set(selected.map((s) => s.id));
     setSuggestions((prev) => [bundled, ...prev.filter((s) => !drop.has(s.id))]);
     setNotice(`Samlede ${selected.length} forslag til én opgave. Ret titel/tekst inden du opretter.`);
-  }, [suggestions]);
+  }, [defaultDueDate, suggestions]);
 
   const createSelected = useCallback(async () => {
     const selected = suggestions.filter((s) => s.selected && s.title.trim());
@@ -173,8 +174,8 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
             description: s.description,
             assigneeMemberKey: s.assigneeMemberKey,
             departmentKey: s.departmentKey,
-            priority: s.priority,
-            dueInDays: s.dueInDays,
+            priority: s.priority || "medium",
+            dueDate: s.dueDate || defaultDueDate,
           })),
         }),
       });
@@ -200,7 +201,7 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
     } finally {
       setCreating(false);
     }
-  }, [clientId, draftId, suggestions]);
+  }, [clientId, defaultDueDate, draftId, suggestions]);
 
   return (
     <div className={cn("space-y-3 rounded-xl border border-border bg-canvas/40 p-3 sm:p-4", className)}>
@@ -278,7 +279,7 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
                     rows={3}
                     className="w-full resize-y rounded-lg border border-border bg-canvas px-2.5 py-1.5 font-sans text-[12px] text-fg"
                   />
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:grid-cols-3">
                     <label className="block space-y-1">
                       <span className="font-sans text-[10px] text-fg-muted">Ansvarlig</span>
                       <SearchableSelect
@@ -298,24 +299,11 @@ export function MeetingDraftTaskSuggestions({ draftId, clientId, noteBody, class
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="font-sans text-[10px] text-fg-muted">Prioritet</span>
-                      <SearchableSelect
-                        value={s.priority}
-                        onChange={(v) => patchRow(s.id, { priority: String(v || "medium") })}
-                        options={PRIORITY_OPTIONS}
-                        searchThreshold={99}
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="font-sans text-[10px] text-fg-muted">Frist (dage)</span>
+                      <span className="font-sans text-[10px] text-fg-muted">Frist</span>
                       <input
-                        type="number"
-                        min={0}
-                        max={90}
-                        value={s.dueInDays}
-                        onChange={(e) =>
-                          patchRow(s.id, { dueInDays: Math.max(0, Math.min(90, Number(e.target.value) || 0)) })
-                        }
+                        type="date"
+                        value={s.dueDate}
+                        onChange={(e) => patchRow(s.id, { dueDate: e.target.value || defaultDueDate })}
                         className="w-full rounded-lg border border-border bg-canvas px-2.5 py-1.5 font-sans text-[12px] text-fg"
                       />
                     </label>

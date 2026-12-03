@@ -7,6 +7,7 @@ import { readRichTextEditorHtml, TaskRichTextEditor } from "@/components/tasks/t
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -218,8 +219,7 @@ export function TasksCreateForm({
               aria-label="Skabelon"
             />
             <span className="font-sans text-[11px] leading-snug text-fg-quiet">
-              Udfylder titel, beskrivelse, disciplin, ansvarlige, tidstype, prioritet og deadline; du kan rette alt før
-              oprettelse.
+              Udfylder titel, beskrivelse, disciplin, ansvarlige, tidstype og deadline; du kan rette alt før oprettelse.
             </span>
           </label>
         : null}
@@ -250,7 +250,7 @@ export function TasksCreateForm({
           </label>
         : (
           <p className="flex flex-col justify-end font-sans text-[12px] leading-snug text-fg-muted">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Kunde & prioritet</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Kunde</span>
             <span className="mt-1">Arves fra hovedopgaven.</span>
           </p>
         )}
@@ -346,7 +346,7 @@ export function TasksCreateForm({
             Styrer standard for tidsregistrering på opgaven — kan overrides i timer.
           </span>
         </div>
-        {!isSubTaskCreate ?
+        {!isSubTaskCreate && SHOW_TASK_PRIORITY ?
           <label className="flex flex-col gap-1 font-sans text-[12px] text-fg-muted">
             <span>Prioritet</span>
             <select

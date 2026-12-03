@@ -33,7 +33,6 @@ export function TaskConfirmCard({ data, onAction }) {
         <span><span className="font-medium text-fg">Ansvarlig:</span> {data.assignee}</span>
         <span><span className="font-medium text-fg">Deadline:</span> {data.deadline}</span>
         {data.budget ? <span><span className="font-medium text-fg">Budget:</span> {data.budget}</span> : null}
-        {data.priority ? <span><span className="font-medium text-fg">Prioritet:</span> {data.priority}</span> : null}
       </div>
 
       <ul className="mt-3 space-y-1">

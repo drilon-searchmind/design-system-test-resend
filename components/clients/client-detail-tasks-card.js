@@ -13,6 +13,7 @@ import { TaskSubtaskBadge } from "@/components/tasks/task-subtask-badge";
 import { routes, taskHref } from "@/config/routes";
 import { formatHoursCompactDa, formatIsoDateDa } from "@/lib/crm/format-da";
 import { DEPARTMENTS } from "@/lib/crm/static-data";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import {
   TASK_DEMO_REF_DATE,
   taskDaysUntilDue,
@@ -23,8 +24,11 @@ import {
 } from "@/lib/crm/task-utils";
 import { cn } from "@/lib/utils";
 
-const GRID =
+const GRID_WITH_PRIO =
   "grid-cols-[minmax(200px,2.2fr)_minmax(92px,0.92fr)_minmax(40px,0.38fr)_minmax(70px,0.68fr)_minmax(72px,0.7fr)_minmax(58px,0.55fr)_minmax(80px,0.78fr)_36px]";
+const GRID_NO_PRIO =
+  "grid-cols-[minmax(200px,2.2fr)_minmax(92px,0.92fr)_minmax(40px,0.38fr)_minmax(72px,0.7fr)_minmax(58px,0.55fr)_minmax(80px,0.78fr)_36px]";
+const GRID = SHOW_TASK_PRIORITY ? GRID_WITH_PRIO : GRID_NO_PRIO;
 
 /**
  * @typedef {{
@@ -136,9 +140,11 @@ function ClientTaskRow({ row, teamById, deptById, refDateIso, showBorder }) {
         <span className="text-[10px] font-semibold text-fg-muted">{deptShort}</span>
       </div>
 
-      <div className="flex items-center">
-        <TaskPriorityChip priority={row.priority} className="origin-left scale-95" />
-      </div>
+      {SHOW_TASK_PRIORITY ?
+        <div className="flex items-center">
+          <TaskPriorityChip priority={row.priority} className="origin-left scale-95" />
+        </div>
+      : null}
 
       <div className="flex items-center">
         <TaskStatusChip status={row.status} className="origin-left scale-95" />
@@ -197,7 +203,7 @@ const TABLE_HEAD = (
     <span>Opgave</span>
     <span>Ansvarlig</span>
     <span className="hidden sm:inline">Afd.</span>
-    <span>Prio</span>
+    {SHOW_TASK_PRIORITY ? <span>Prio</span> : null}
     <span>Status</span>
     <span className="text-agency-brand">Est.</span>
     <span>Deadline</span>

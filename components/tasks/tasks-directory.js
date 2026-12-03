@@ -13,6 +13,7 @@ import {
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { TaskPriorityChip } from "@/components/crm/task-priority-chip";
 import { TaskStatusChip } from "@/components/crm/task-status-chip";
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import {
   PulseIconChevronDown,
   PulseIconChevronRight,
@@ -50,13 +51,18 @@ const validateScope = (v) =>
     v
   : null;
 /** @param {unknown} v */
-const validateSort = (v) =>
-  v === "due" || v === "prio" || v === "title" || v === "created" ? v : null;
+const validateSort = (v) => {
+  if (v === "prio" && !SHOW_TASK_PRIORITY) return "due";
+  return v === "due" || v === "prio" || v === "title" || v === "created" ? v : null;
+};
 /** @param {unknown} v */
 const validateDensity = (v) => (v === "list" || v === "cards" ? v : null);
 
-const GRID =
+const GRID_WITH_PRIO =
   "grid-cols-[minmax(200px,2.2fr)_minmax(120px,1fr)_minmax(92px,0.92fr)_minmax(40px,0.38fr)_minmax(70px,0.68fr)_minmax(72px,0.7fr)_minmax(58px,0.55fr)_minmax(80px,0.78fr)_36px]";
+const GRID_NO_PRIO =
+  "grid-cols-[minmax(200px,2.2fr)_minmax(120px,1fr)_minmax(92px,0.92fr)_minmax(40px,0.38fr)_minmax(72px,0.7fr)_minmax(58px,0.55fr)_minmax(80px,0.78fr)_36px]";
+const GRID = SHOW_TASK_PRIORITY ? GRID_WITH_PRIO : GRID_NO_PRIO;
 
 /**
  * @param {{
@@ -166,12 +172,14 @@ function TaskTableRow({ row, teamById, deptById, taskDueReferenceIso, showBorder
         <span className="text-[10px] font-semibold text-fg-muted">{depShort}</span>
       </div>
 
-      <div className="flex items-center">
-        <TaskPriorityChip
-          priority={/** @type {'high'|'medium'|'low'} */ (row.priority)}
-          className="origin-left scale-95"
-        />
-      </div>
+      {SHOW_TASK_PRIORITY ?
+        <div className="flex items-center">
+          <TaskPriorityChip
+            priority={/** @type {'high'|'medium'|'low'} */ (row.priority)}
+            className="origin-left scale-95"
+          />
+        </div>
+      : null}
 
       <div className="flex items-center">
         <TaskStatusChip status={row.status} className="origin-left scale-95" />
@@ -537,7 +545,7 @@ export function TasksDirectory({
                 className="bg-transparent font-sans text-[12px] text-fg outline-none"
               >
                 <option value="due">Deadline</option>
-                <option value="prio">Prioritet</option>
+                {SHOW_TASK_PRIORITY ? <option value="prio">Prioritet</option> : null}
                 <option value="title">Titel</option>
                 <option value="created">Oprettet</option>
               </select>
@@ -592,13 +600,15 @@ export function TasksDirectory({
               <span>Kunde</span>
               <span>Ansvarlig</span>
               <span className="hidden sm:inline" />
-              <button
-                type="button"
-                className="text-left font-[inherit] text-[inherit] hover:text-fg"
-                onClick={() => setSort("prio")}
-              >
-                Prio {sort === "prio" ? <PulseIconChevronDown className="inline opacity-70" /> : null}
-              </button>
+              {SHOW_TASK_PRIORITY ?
+                <button
+                  type="button"
+                  className="text-left font-[inherit] text-[inherit] hover:text-fg"
+                  onClick={() => setSort("prio")}
+                >
+                  Prio {sort === "prio" ? <PulseIconChevronDown className="inline opacity-70" /> : null}
+                </button>
+              : null}
               <span>Status</span>
               <span className="text-agency-brand">Est.</span>
               <button

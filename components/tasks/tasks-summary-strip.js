@@ -1,5 +1,6 @@
 "use client";
 
+import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,13 +42,17 @@ export function TasksSummaryStrip({ summary, activePreset = null, onPreset }) {
       tone: summary.overdueCount > 0 ? "bad" : "ok",
       hint: "Opgaver med overskredet deadline",
     },
-    {
-      id: "high",
-      label: "Høj prio",
-      value: summary.highOpen,
-      tone: summary.highOpen > 0 ? "warn" : "ok",
-      hint: "Åbne med høj prioritet",
-    },
+    ...(SHOW_TASK_PRIORITY ?
+      [
+        {
+          id: "high",
+          label: "Høj prio",
+          value: summary.highOpen,
+          tone: summary.highOpen > 0 ? "warn" : "ok",
+          hint: "Åbne med høj prioritet",
+        },
+      ]
+    : []),
     {
       id: "watching",
       label: "Følger (oprettet af mig)",
