@@ -118,14 +118,15 @@ export function PulseDashboard() {
             refreshing && "pointer-events-none opacity-70",
           )}
         >
-          <section className="grid gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid items-stretch gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
             <KpiTrendHover
               title="Fast MRR"
               points={trends?.mrr}
               format={(v) => formatCurrencyCompact(v)}
-              className="h-full"
+              className="h-full min-w-0"
             >
               <CalcExplainPopover
+                block
                 title="Retainer MRR"
                 formula="Σ aktiv retainer (+ engangsopsalg i parentes)"
                 rows={[
@@ -158,8 +159,9 @@ export function PulseDashboard() {
                 />
               </CalcExplainPopover>
             </KpiTrendHover>
-            <KpiTrendHover title="Udnyttelse" points={trends?.utilisation} format={formatPercent} className="h-full">
+            <KpiTrendHover title="Udnyttelse" points={trends?.utilisation} format={formatPercent} className="h-full min-w-0">
               <CalcExplainPopover
+                block
                 title="Udnyttelse"
                 formula="fakturerbare timer ÷ teamkapacitet"
                 rows={[
@@ -188,8 +190,9 @@ export function PulseDashboard() {
                 />
               </CalcExplainPopover>
             </KpiTrendHover>
-            <KpiTrendHover title="Overhead-tid" points={trends?.overhead} format={formatPercent} className="h-full">
+            <KpiTrendHover title="Overhead-tid" points={trends?.overhead} format={formatPercent} className="h-full min-w-0">
               <CalcExplainPopover
+                block
                 title="Overhead-tid"
                 formula="ikke-fakturerbare timer ÷ alle registrerede timer"
                 rows={[
@@ -219,8 +222,9 @@ export function PulseDashboard() {
                 />
               </CalcExplainPopover>
             </KpiTrendHover>
-            <KpiTrendHover title="Gns. margin" points={trends?.margin} format={formatPercent} className="h-full">
+            <KpiTrendHover title="Gns. margin" points={trends?.margin} format={formatPercent} className="h-full min-w-0">
               <CalcExplainPopover
+                block
                 title="Gns. margin"
                 formula={`gns. af (retainer − timer × ${DEFAULT_HOURLY_COST_DKK} kr/t) / retainer`}
                 rows={[

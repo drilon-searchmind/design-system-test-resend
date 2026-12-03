@@ -45,6 +45,7 @@ export function PulseKpiCard({
         {info ?
           <CrmHoverPopover
             title={info.title}
+            prefer="end"
             content={<div className="space-y-1.5 text-[12px] leading-snug text-fg-muted">{info.body}</div>}
             triggerClassName="rounded-full text-fg-quiet hover:text-fg"
           >

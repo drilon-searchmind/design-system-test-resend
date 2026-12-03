@@ -77,9 +77,10 @@ export function ClientDetailKpiStrip({
     : "Margin starter konceptuelt på 100 % ved månedens start og falder med registreret tid.";
 
   return (
-    <section className="grid gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-5">
-      <KpiTrendHover title="MRR" points={trends?.mrr} format={formatMrr}>
+    <section className="grid items-stretch gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-5">
+      <KpiTrendHover title="MRR" points={trends?.mrr} format={formatMrr} className="h-full min-w-0">
         <CalcExplainPopover
+          block
           title="Retainer (MRR)"
           formula="fast retainer + signerede kontrakter"
           rows={[
@@ -97,19 +98,20 @@ export function ClientDetailKpiStrip({
             value: `${formatCurrencyCompact(client.retainer, currency)} / md`,
           }}
           note="Ændres via «Kontraktændring» — ikke frie beløbsfelter."
-          className="w-full"
+          className="h-full w-full"
         >
           <PulseKpiCard
             label="Retainer"
             value={`${formatCurrencyCompact(client.retainer, currency)} / md`}
             tone="brand"
-            className="w-full"
+            className="h-full w-full"
           />
         </CalcExplainPopover>
       </KpiTrendHover>
 
-      <KpiTrendHover title={timerLabel} points={trends?.hours} format={formatHours}>
+      <KpiTrendHover title={timerLabel} points={trends?.hours} format={formatHours} className="h-full min-w-0">
         <CalcExplainPopover
+          block
           title={timerLabel}
           formula="Σ time entries (perioden) pr. ydelse"
           rows={[
@@ -122,15 +124,16 @@ export function ClientDetailKpiStrip({
               "Hover viser fordeling pr. afdeling/ydelse. Klik for tidsregistrering."
             : "Ingen afdelings-tag på registreringer endnu. Klik for tidsregistrering."
           }
-          className="w-full"
+          className="h-full w-full"
         >
-          <Link href={routes.time} className="block w-full">
-            <PulseKpiCard label={timerLabel} value={formatHours(client.hoursThisMonth)} tone="brand" className="w-full" />
+          <Link href={routes.time} className="block h-full w-full">
+            <PulseKpiCard label={timerLabel} value={formatHours(client.hoursThisMonth)} tone="brand" className="h-full w-full" />
           </Link>
         </CalcExplainPopover>
       </KpiTrendHover>
 
       <CalcExplainPopover
+        block
         title="Margin (md)"
         formula="(retainer − timer × timepris) / retainer"
         rows={[
@@ -151,12 +154,13 @@ export function ClientDetailKpiStrip({
         ]}
         result={{ label: "Margin", value: formatPercent(margin) }}
         note={`${budgetNote} Mål ved månedsslut: mindst tocifret, helst 20 %+.`}
-        className="w-full"
+        className="h-full w-full min-w-0"
       >
-        <PulseKpiCard label="Margin (md)" value={formatPercent(margin)} tone={marginTone} className="w-full" />
+        <PulseKpiCard label="Margin (md)" value={formatPercent(margin)} tone={marginTone} className="h-full w-full" />
       </CalcExplainPopover>
 
       <CalcExplainPopover
+        block
         title="Engangsbeløb (md)"
         formula="oneOffWebAmount hvis oneOffWebMonth = valgt md"
         rows={[
@@ -168,21 +172,22 @@ export function ClientDetailKpiStrip({
         ]}
         result={{ label: "Engangs (denne md)", value: formatCurrencyCompact(oneOff, currency) }}
         note="Femte KPI: månedens engangs. Beløbet er mærket med YYYY-MM og nulstilles i DB når den aktuelle rapportmåned ruller videre. Separate fra MRR."
-        className="w-full"
+        className="h-full w-full min-w-0"
       >
         <PulseKpiCard
           label="Engangs (md)"
           value={oneOff > 0 ? formatCurrencyCompact(oneOff, currency) : "—"}
           tone="brand"
-          className="w-full"
+          className="h-full w-full"
         />
       </CalcExplainPopover>
 
-      <KpiTrendHover title="NPS" points={trends?.nps}>
+      <KpiTrendHover title="NPS" points={trends?.nps} className="h-full min-w-0">
         <PulseKpiCard
           label="Seneste NPS"
           value={lastNps != null ? String(lastNps) : "—"}
           tone={npsTone}
+          className="h-full w-full"
         />
       </KpiTrendHover>
       {/* openTaskCount kept available for future 6th slot */}

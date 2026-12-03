@@ -56,7 +56,7 @@ export function NpsAgencyTrendChart({ values, labels = [] }) {
         <path d={line} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
 
         {pts.map((p, i) => (
-          <circle key={i} cx={p.x} cy={p.y} r={3} fill="var(--canvas)" stroke="currentColor" strokeWidth={2} />
+          <circle key={i} cx={p.x} cy={p.y} r={3} fill="var(--ds-canvas)" stroke="currentColor" strokeWidth={2} />
         ))}
 
         <text x={pad.l - 6} y={pad.t + 8} fontSize={9} fill="currentColor" fillOpacity={0.5} textAnchor="end" className="tabular-nums">

@@ -72,21 +72,25 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       className={`${inter.variable} ${displaySerif.variable} ${jetbrainsMono.variable} ${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
-      data-theme="light"
+      data-theme="dark"
       data-density="compact"
       suppressHydrationWarning
     >
       <body
         data-surface="marketing-tally"
-        className={`${inter.className} flex min-h-screen flex-col bg-canvas font-sans text-fg antialiased`}
+        className={`${inter.className} relative flex min-h-screen flex-col font-sans text-fg antialiased`}
         suppressHydrationWarning
       >
         <script
           dangerouslySetInnerHTML={{ __html: themeInitScriptInnerHtml() }}
           suppressHydrationWarning
         />
+        {/* Fixed canvas layer — only this slides on theme change */}
+        <div className="theme-bg-layer" aria-hidden />
         <AppProviders>
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          <div className="theme-ui-layer flex min-h-0 flex-1 flex-col">
+            {children}
+          </div>
         </AppProviders>
       </body>
     </html>

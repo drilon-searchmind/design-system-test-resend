@@ -15,7 +15,11 @@ import {
   taskMatchesAssigneeFilter,
 } from "@/components/tasks/tasks-assignee-filter";
 import { TaskDetailShell } from "@/components/tasks/task-detail-shell";
-import { calendarColorsForTaskStatus } from "@/lib/crm/calendar-task-colors";
+import {
+  CALENDAR_DEADLINE_COLORS,
+  CALENDAR_GOOGLE_EVENT_COLORS,
+  calendarColorsForTaskStatus,
+} from "@/lib/crm/calendar-task-colors";
 import {
   assigneesForEventProps,
   CALENDAR_CARD_TEXT_COLOR,
@@ -302,14 +306,17 @@ export function CalendarPortfolio() {
         const dueKey = dueDate.slice(0, 10);
         const hasSlotOnDueDay = slots.some((s) => calendarDayKey(s.start) === dueKey);
         if (!hasSlotOnDueDay) {
+          const deadlineColors = dueOverdue
+            ? CALENDAR_DEADLINE_COLORS.overdue
+            : CALENDAR_DEADLINE_COLORS.upcoming;
           deadlines.push({
             id: `deadline-${task.id}`,
             title: `Deadline · ${task.title}`,
             start: dueKey,
             allDay: true,
             editable: false,
-            backgroundColor: dueOverdue ? "#fde2e2" : "#fff3d6",
-            borderColor: dueOverdue ? "#e07070" : "#e6b84d",
+            backgroundColor: deadlineColors.bg,
+            borderColor: deadlineColors.border,
             textColor: CALENDAR_CARD_TEXT_COLOR,
             extendedProps: {
               source: "deadline",
@@ -318,8 +325,8 @@ export function CalendarPortfolio() {
               dueOverdue,
               isSubTask: task.isSubTask === true,
               parentTaskId: typeof task.parentTaskId === "string" ? task.parentTaskId : "",
-              colorBg: dueOverdue ? "#fde2e2" : "#fff3d6",
-              colorBorder: dueOverdue ? "#e07070" : "#e6b84d",
+              colorBg: deadlineColors.bg,
+              colorBorder: deadlineColors.border,
             },
           });
         }
@@ -335,9 +342,9 @@ export function CalendarPortfolio() {
           end: ev.end,
           allDay: ev.allDay,
           editable: false,
-          backgroundColor: "#ede9fe",
-          borderColor: "#8b5cf6",
-          textColor: "#5b21b6",
+          backgroundColor: CALENDAR_GOOGLE_EVENT_COLORS.bg,
+          borderColor: CALENDAR_GOOGLE_EVENT_COLORS.border,
+          textColor: CALENDAR_GOOGLE_EVENT_COLORS.text,
           extendedProps: {
             source: "google",
             htmlLink: ev.htmlLink ?? "",

@@ -1,39 +1,93 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import { THEME_STORAGE_KEY } from "@/lib/theme/constants";
 
 /** @typedef {import('@/lib/theme/constants').ThemeId} ThemeId */
 
-const LIGHT_THEME = "light";
+/** @param {unknown} raw @returns {ThemeId} */
+function normalizeTheme(raw) {
+  return raw === "light" ? "light" : "dark";
+}
+
+function subscribeTheme(onStoreChange) {
+  const root = document.documentElement;
+  const obs = new MutationObserver(() => onStoreChange());
+  obs.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    obs.disconnect();
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
 
 function readThemeAttr() {
-  return LIGHT_THEME;
+  return normalizeTheme(document.documentElement.getAttribute("data-theme"));
 }
 
 function getThemeSnapshot() {
-  return LIGHT_THEME;
+  if (typeof document === "undefined") return "dark";
+  return readThemeAttr();
 }
 
 function getServerSnapshot() {
-  return LIGHT_THEME;
+  return "dark";
 }
 
 export function useTheme() {
-  return LIGHT_THEME;
+  return useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerSnapshot);
 }
 
-export function setStoredTheme(_theme) {
+/** @param {ThemeId} theme */
+function applyTheme(theme) {
+  const resolved = normalizeTheme(theme);
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, LIGHT_THEME);
-  } catch {}
-  document.documentElement.setAttribute("data-theme", LIGHT_THEME);
+    localStorage.setItem(THEME_STORAGE_KEY, resolved);
+  } catch {
+    /* ignore */
+  }
+  document.documentElement.setAttribute("data-theme", resolved);
+}
+
+/**
+ * Switch theme with an optional right→left slide (View Transitions API).
+ * @param {ThemeId} theme
+ */
+export function setStoredTheme(theme) {
+  const resolved = normalizeTheme(theme);
+  if (typeof document === "undefined") return;
+
+  const current = readThemeAttr();
+  if (current === resolved) {
+    applyTheme(resolved);
+    return;
+  }
+
+  const root = document.documentElement;
+  const canTransition =
+    typeof document.startViewTransition === "function" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!canTransition) {
+    applyTheme(resolved);
+    return;
+  }
+
+  root.dataset.themeTransition = "slide-rtl";
+  const transition = document.startViewTransition(() => {
+    applyTheme(resolved);
+  });
+
+  void transition.finished.finally(() => {
+    delete root.dataset.themeTransition;
+  });
 }
 
 /** @returns {() => void} */
 export function useThemeToggle() {
+  const theme = useTheme();
   return useCallback(() => {
-    setStoredTheme(LIGHT_THEME);
-  }, []);
+    setStoredTheme(theme === "light" ? "dark" : "light");
+  }, [theme]);
 }

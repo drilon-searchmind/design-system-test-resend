@@ -117,10 +117,8 @@ export function CrmTimerChip() {
   return (
     <div
       className={cn(
-        "inline-flex h-8 shrink-0 items-stretch overflow-hidden rounded-full border",
-        running ?
-          "border-agency-brand-border bg-agency-brand-soft"
-        : "border-border bg-surface-muted",
+        "inline-flex h-8 shrink-0 items-stretch overflow-hidden rounded-full",
+        "bg-agency-brand text-white",
       )}
     >
       <button
@@ -129,14 +127,12 @@ export function CrmTimerChip() {
         aria-haspopup="dialog"
         aria-expanded={timerModalOpen}
         className={cn(
-          "inline-flex min-w-0 max-w-[min(140px,38vw)] items-center gap-1.5 px-2 text-[11px] tabular-nums sm:max-w-[220px] sm:gap-2 sm:pl-3 sm:pr-2",
-          running ?
-            "text-agency-brand"
-          : "text-fg-muted hover:text-agency-brand",
+          "inline-flex min-w-0 max-w-[min(140px,38vw)] items-center gap-1.5 px-2 text-[11px] tabular-nums text-white sm:max-w-[220px] sm:gap-2 sm:pl-3 sm:pr-2",
+          "transition-opacity hover:opacity-90",
         )}
         title={running ? "Timer kører · åbn panelet" : "Åbn timer"}
       >
-        <IconClock size={14} className="shrink-0 opacity-90" />
+        <IconClock size={14} className="shrink-0 opacity-95" />
         {running ?
           <>
             <span className="min-w-[48px] shrink-0 truncate text-left font-semibold sm:min-w-[52px]">
@@ -146,7 +142,7 @@ export function CrmTimerChip() {
               {typeof active?.clientName === "string" ? active.clientName : "—"}
             </span>
           </>
-        : <span className="truncate text-fg-soft">Timer</span>}
+        : <span className="truncate font-medium">Timer</span>}
       </button>
 
       {running ?
@@ -157,8 +153,8 @@ export function CrmTimerChip() {
           title="Stop timer"
           onClick={() => void handleStop()}
           className={cn(
-            "inline-flex w-8 shrink-0 items-center justify-center border-l border-agency-brand-border",
-            "text-agency-brand transition-colors hover:bg-agency-brand hover:text-white",
+            "inline-flex w-8 shrink-0 items-center justify-center border-l border-white/25",
+            "text-white transition-colors hover:bg-agency-brand-hover",
             "disabled:cursor-not-allowed disabled:opacity-50",
           )}
         >

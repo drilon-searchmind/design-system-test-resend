@@ -462,7 +462,7 @@ export function TeamRosterDirectory({
                     aria-label={`Afdeling for ${r.member.name}`}
                     onChange={(e) => void handleDeptAssign(r.member.id, e.target.value)}
                     className={rosterDeptSelectClass}
-                    style={{ color: d?.color ?? "var(--fg-muted)" }}
+                    style={{ color: d?.color ?? "var(--ds-fg-muted)" }}
                   >
                     <option value="">Ikke tildelt</option>
                     {departments.map((dep) => (
@@ -474,7 +474,7 @@ export function TeamRosterDirectory({
                 ) : (
                   <span
                     className="self-center text-[11px] font-semibold tabular-nums"
-                    style={{ color: d?.color ?? "var(--fg-muted)" }}
+                    style={{ color: d?.color ?? "var(--ds-fg-muted)" }}
                     title={deptTitle}
                   >
                     {extraDisciplines.length > 0 ? `${deptShort} +${extraDisciplines.length}` : deptShort}

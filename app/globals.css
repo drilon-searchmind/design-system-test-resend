@@ -80,7 +80,7 @@
 
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
   /** DESIGN §10.6 — dashboard `<main>` rhythm (overridden by `[data-density="spacious"]`) */
   --ds-studio-pad-main: 1.5rem;
@@ -93,8 +93,8 @@
   --ds-canvas: #000000;
   --ds-fg: #f0f0f0;
   --ds-fg-muted: #a1a4a5;
-  --ds-fg-soft: #464a4d;
-  --ds-fg-quiet: #494949;
+  --ds-fg-soft: #82868e;
+  --ds-fg-quiet: #595e66;
 
   --ds-border: rgb(214 235 253 / 0.19);
   --ds-border-muted: rgb(214 235 253 / 0.09);
@@ -521,10 +521,167 @@ html[data-density="spacious"] {
 }
 
 /**
- * DESIGN-TALLY-HALLMARK.md — marketing home / light Tally surface.
- * Scoped via `data-surface="marketing-tally"` on the marketing layout wrapper.
+ * DESIGN-TALLY-HALLMARK.md — app-wide Tally surface (body).
+ * Tokens follow `<html data-theme="dark|light">` so CRM + marketing share one theme.
  */
 [data-surface="marketing-tally"] {
+  --tally-shadow-nav: none;
+  --tally-shadow-card: none;
+  --tally-shadow-btn: none;
+
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  background: transparent;
+}
+
+/**
+ * Theme canvas — fixed behind UI. View-transition-name isolates the slide
+ * so chrome/content stay put while only the background moves.
+ */
+.theme-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  view-transition-name: theme-bg;
+  background:
+    radial-gradient(
+      1200px 600px at 12% -10%,
+      color-mix(in oklch, var(--tally-accent-tint) 70%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 500px at 88% 8%,
+      color-mix(in oklch, var(--tally-companion) 35%, transparent),
+      transparent 55%
+    ),
+    var(--tally-paper-0, var(--ds-canvas));
+  background-attachment: fixed;
+}
+
+/**
+ * Live UI sits above the canvas. Named so View Transitions can keep it
+ * stacked over the sliding background (VT groups otherwise cover the page).
+ */
+.theme-ui-layer {
+  position: relative;
+  z-index: 1;
+  view-transition-name: theme-ui;
+}
+
+/** Dark Tally — default (DESIGN.md) */
+html[data-theme="dark"] [data-surface="marketing-tally"],
+html:not([data-theme]) [data-surface="marketing-tally"] {
+  color-scheme: dark;
+
+  --tally-paper-0: #000000;
+  --tally-paper-1: oklch(14% 0.01 258);
+  --tally-paper-2: oklch(18% 0.012 258);
+  --tally-paper-3: oklch(22% 0.014 258);
+  --tally-ink-0: #f0f0f0;
+  --tally-ink-1: #a1a4a5;
+  --tally-ink-2: #82868e;
+  --tally-ink-3: #595e66;
+  --tally-accent: oklch(72% 0.19 272);
+  --tally-accent-tint: oklch(28% 0.07 272);
+  --tally-companion: oklch(70% 0.12 145);
+  --tally-success: oklch(72% 0.14 155);
+  --tally-focus: oklch(72% 0.19 272);
+
+  --ds-canvas: var(--tally-paper-0);
+  --ds-fg: var(--tally-ink-0);
+  --ds-fg-muted: var(--tally-ink-1);
+  --ds-fg-soft: var(--tally-ink-2);
+  --ds-fg-quiet: var(--tally-ink-3);
+
+  --ds-border: color-mix(in oklch, var(--tally-ink-0) 14%, transparent);
+  --ds-border-muted: color-mix(in oklch, var(--tally-ink-0) 8%, transparent);
+  --ds-border-soft: color-mix(in oklch, var(--tally-ink-0) 10%, transparent);
+  --ds-border-pill: color-mix(in oklch, var(--tally-ink-0) 14%, transparent);
+  --ds-border-drawer-soft: color-mix(in oklch, var(--tally-ink-0) 12%, transparent);
+  --ds-border-hover: color-mix(in oklch, var(--tally-ink-0) 16%, transparent);
+
+  --ds-surface-muted: color-mix(in oklch, var(--tally-ink-0) 6%, transparent);
+  --ds-surface-muted-strong: color-mix(in oklch, var(--tally-ink-0) 10%, transparent);
+  --ds-surface-active: color-mix(in oklch, var(--tally-ink-0) 8%, transparent);
+  --ds-surface-glass: color-mix(in oklch, var(--tally-paper-0) 78%, transparent);
+  --ds-surface-card: color-mix(in oklch, var(--tally-paper-1) 92%, transparent);
+  --ds-surface-header: color-mix(in oklch, var(--tally-paper-0) 85%, transparent);
+
+  --ds-edge-inset: none;
+  --ds-shadow-inset-header: none;
+  --ds-shadow-inset-card: none;
+  --ds-shadow-inset-card-strong: none;
+  --ds-shadow-inset-cta: none;
+
+  --ds-cta-bg: radial-gradient(
+      1200px 600px at 12% -10%,
+      color-mix(in oklch, var(--tally-accent-tint) 70%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 500px at 88% 8%,
+      color-mix(in oklch, var(--tally-companion) 28%, transparent),
+      transparent 55%
+    ),
+    var(--tally-paper-0);
+
+  --ds-accent: var(--tally-accent);
+  --ds-solid-cta-bg: var(--tally-ink-0);
+  --ds-solid-cta-fg: var(--tally-paper-0);
+  --ds-solid-cta-hover: var(--tally-accent);
+
+  --ds-accent-blue: var(--tally-accent);
+  --ds-accent-green: var(--tally-success);
+  --ds-accent-orange: var(--tally-companion);
+
+  --ds-skeleton: color-mix(in oklch, var(--tally-ink-0) 10%, transparent);
+  --ds-google-banner-bg: color-mix(in oklch, var(--tally-ink-0) 4%, transparent);
+
+  --agency-brand: oklch(72% 0.19 272);
+  --agency-brand-hover: oklch(66% 0.21 272);
+  --agency-brand-soft: oklch(28% 0.07 272);
+  --agency-brand-border: oklch(52% 0.11 272);
+  --agency-brand-fg: oklch(98% 0.02 272);
+
+  --agency-ok: oklch(72% 0.14 155);
+  --agency-ok-soft: oklch(22% 0.045 155);
+  --agency-ok-border: oklch(48% 0.09 155);
+
+  --agency-warn: oklch(78% 0.15 75);
+  --agency-warn-soft: oklch(26% 0.045 75);
+  --agency-warn-border: oklch(52% 0.09 75);
+
+  --agency-bad: oklch(68% 0.19 25);
+  --agency-bad-soft: oklch(22% 0.055 25);
+  --agency-bad-border: oklch(46% 0.12 25);
+
+  --agency-dep-seo: oklch(62% 0.16 255);
+  --agency-dep-ppc: oklch(62% 0.16 320);
+  --agency-dep-social: oklch(62% 0.16 30);
+  --agency-dep-email: oklch(62% 0.16 180);
+  --agency-dep-geo: oklch(62% 0.16 135);
+  --agency-dep-creative: oklch(62% 0.16 355);
+  --agency-dep-content: oklch(62% 0.16 85);
+  --agency-dep-martech: oklch(60% 0.16 290);
+  --agency-dep-web: oklch(60% 0.16 210);
+  --agency-dep-cro: oklch(60% 0.16 50);
+
+  --dep-seo: oklch(60% 0.16 255);
+  --dep-ppc: oklch(60% 0.16 320);
+  --dep-social: oklch(60% 0.16 30);
+  --dep-email: oklch(60% 0.16 180);
+  --dep-geo: oklch(60% 0.16 135);
+  --dep-creative: oklch(60% 0.16 355);
+  --dep-content: oklch(60% 0.16 85);
+  --dep-martech: oklch(60% 0.16 290);
+  --dep-web: oklch(60% 0.16 210);
+  --dep-cro: oklch(60% 0.16 50);
+
+  --agency-shadow-raised: none;
+}
+
+/** Light Tally */
+html[data-theme="light"] [data-surface="marketing-tally"] {
   color-scheme: light;
 
   --tally-paper-0: oklch(98.4% 0.005 258);
@@ -540,10 +697,6 @@ html[data-density="spacious"] {
   --tally-companion: oklch(82% 0.18 130);
   --tally-success: oklch(68% 0.15 145);
   --tally-focus: oklch(46% 0.22 268);
-
-  --tally-shadow-nav: none;
-  --tally-shadow-card: none;
-  --tally-shadow-btn: none;
 
   --ds-canvas: var(--tally-paper-0);
   --ds-fg: var(--tally-ink-0);
@@ -593,8 +746,8 @@ html[data-density="spacious"] {
   --ds-accent-orange: var(--tally-companion);
 
   --ds-skeleton: color-mix(in oklch, var(--tally-ink-0) 8%, transparent);
+  --ds-google-banner-bg: color-mix(in oklch, var(--tally-ink-0) 3%, transparent);
 
-  /** Agency OS semantics on light Tally canvas (pulse / CRM) */
   --agency-brand: oklch(54% 0.2 272);
   --agency-brand-hover: oklch(48% 0.22 272);
   --agency-brand-soft: oklch(95% 0.03 272);
@@ -636,22 +789,6 @@ html[data-density="spacious"] {
   --dep-cro: oklch(60% 0.16 50);
 
   --agency-shadow-raised: none;
-
-  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-
-  background:
-    radial-gradient(
-      1200px 600px at 12% -10%,
-      color-mix(in oklch, var(--tally-accent-tint) 70%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 500px at 88% 8%,
-      color-mix(in oklch, var(--tally-companion) 35%, transparent),
-      transparent 55%
-    ),
-    var(--tally-paper-0);
-  background-attachment: fixed;
 }
 
 /**
@@ -660,19 +797,7 @@ html[data-density="spacious"] {
 [data-surface="marketing-tally"].crm-agency-shell {
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(
-      1200px 600px at 12% -10%,
-      color-mix(in oklch, var(--tally-accent-tint) 70%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 500px at 88% 8%,
-      color-mix(in oklch, var(--tally-companion) 35%, transparent),
-      transparent 55%
-    ),
-    var(--tally-paper-0);
-  background-attachment: fixed;
+  background: transparent;
 }
 
 .crm-agency-grid-spotlight {
@@ -957,4 +1082,107 @@ html[data-density="spacious"] {
 @media (prefers-reduced-motion: reduce) {
   .tov-progress-fill { animation: none; }
   .tov-progress-dot { animation: none; opacity: 1; }
+}
+
+/** FullCalendar chrome — follow app theme tokens */
+.calendar-host {
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--ds-surface-muted);
+  --fc-neutral-text-color: var(--ds-fg-muted);
+  --fc-border-color: var(--ds-border);
+  --fc-button-bg-color: var(--ds-surface-muted);
+  --fc-button-border-color: var(--ds-border);
+  --fc-button-text-color: var(--ds-fg);
+  --fc-button-hover-bg-color: var(--ds-surface-muted-strong);
+  --fc-button-hover-border-color: var(--ds-border-hover);
+  --fc-button-active-bg-color: var(--ds-surface-active);
+  --fc-button-active-border-color: var(--ds-border);
+  --fc-today-bg-color: color-mix(in oklch, var(--agency-brand) 10%, transparent);
+  --fc-list-event-hover-bg-color: var(--ds-surface-muted);
+  --fc-highlight-color: color-mix(in oklch, var(--agency-brand) 14%, transparent);
+  color: var(--ds-fg);
+}
+
+.calendar-host .fc-theme-classic td,
+.calendar-host .fc-theme-classic th {
+  border-color: var(--ds-border);
+}
+
+.calendar-host .fc-col-header-cell-cushion,
+.calendar-host .fc-daygrid-day-number,
+.calendar-host .fc-timegrid-slot-label-cushion,
+.calendar-host .fc-toolbar-title {
+  color: var(--ds-fg);
+}
+
+.calendar-host .fc-scrollgrid,
+.calendar-host .fc-scrollgrid-section > td {
+  border-color: var(--ds-border);
+}
+
+/**
+ * Theme switch — only `.theme-bg-layer` slides (right → left), under UI.
+ * Root is not captured; UI freezes in place above the sliding canvas.
+ */
+@keyframes theme-slide-in-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes theme-slide-out-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-18%);
+  }
+}
+
+@supports (view-transition-name: none) {
+  /* Don't snapshot the whole document — only named layers participate. */
+  html[data-theme-transition="slide-rtl"] {
+    view-transition-name: none;
+  }
+
+  html[data-theme-transition="slide-rtl"]::view-transition {
+    background-color: transparent;
+  }
+
+  html[data-theme-transition="slide-rtl"]::view-transition-group(theme-bg) {
+    z-index: 0;
+  }
+
+  html[data-theme-transition="slide-rtl"]::view-transition-group(theme-ui) {
+    z-index: 1;
+  }
+
+  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-ui),
+  html[data-theme-transition="slide-rtl"]::view-transition-new(theme-ui) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  /* Instantly show the post-theme UI; hide the pre-theme snapshot. */
+  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-ui) {
+    opacity: 0;
+  }
+
+  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-bg) {
+    animation: theme-slide-out-rtl 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  html[data-theme-transition="slide-rtl"]::view-transition-new(theme-bg) {
+    animation: theme-slide-in-rtl 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-bg),
+  html[data-theme-transition="slide-rtl"]::view-transition-new(theme-bg) {
+    animation: none !important;
+  }
 }

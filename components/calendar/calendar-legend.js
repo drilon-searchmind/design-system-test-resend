@@ -1,6 +1,10 @@
 "use client";
 
-import { CALENDAR_GOOGLE_EVENT_COLORS, CALENDAR_TASK_STATUS_COLORS } from "@/lib/crm/calendar-task-colors";
+import {
+  CALENDAR_DEADLINE_COLORS,
+  CALENDAR_GOOGLE_EVENT_COLORS,
+  CALENDAR_TASK_STATUS_COLORS,
+} from "@/lib/crm/calendar-task-colors";
 import { TASK_STATUS_SECTION_LABELS, TASK_STATUS_SECTION_ORDER } from "@/lib/crm/task-utils";
 
 export function CalendarLegend() {
@@ -27,8 +31,8 @@ export function CalendarLegend() {
         <span
           className="size-3 rounded-sm border border-dashed"
           style={{
-            backgroundColor: "#fff3d6",
-            borderColor: "#e6b84d",
+            backgroundColor: CALENDAR_DEADLINE_COLORS.upcoming.bg,
+            borderColor: CALENDAR_DEADLINE_COLORS.upcoming.border,
           }}
           aria-hidden
         />

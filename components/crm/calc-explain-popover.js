@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
  *   children: import('react').ReactNode;
  *   className?: string;
  *   align?: 'start' | 'center';
+ *   block?: boolean;
  * }} props
  */
 export function CalcExplainPopover({
@@ -26,11 +27,19 @@ export function CalcExplainPopover({
   children,
   className,
   align = "start",
+  block = false,
 }) {
+  const fillCard =
+    block ||
+    (typeof className === "string" &&
+      (className.includes("h-full") || className.includes("w-full")));
+
   return (
     <CrmHoverPopover
       title={title}
       align={align}
+      block={fillCard}
+      prefer="below"
       className={className}
       content={
         <div className="space-y-2 font-sans text-[12px] text-fg-muted">
@@ -55,14 +64,17 @@ export function CalcExplainPopover({
         </div>
       }
     >
-      <span
-        className={cn(
-          "decoration-dotted underline-offset-2 hover:underline",
-          "inline-flex min-w-0 max-w-full",
-        )}
-      >
-        {children}
-      </span>
+      {fillCard ?
+        children
+      : <span
+          className={cn(
+            "decoration-dotted underline-offset-2 hover:underline",
+            "inline-flex min-w-0 max-w-full",
+          )}
+        >
+          {children}
+        </span>
+      }
     </CrmHoverPopover>
   );
 }

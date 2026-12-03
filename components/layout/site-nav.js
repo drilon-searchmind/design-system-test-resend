@@ -7,6 +7,7 @@ import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { routes } from "@/config/routes";
 import { shellPaddingX } from "@/config/shell";
 import { cn } from "@/lib/utils";
@@ -197,9 +198,12 @@ export function SiteNav({ variant = "default" }) {
             </button>
           </>
         ) : null}
+
+        <ThemeToggle className="ml-1" />
       </nav>
 
       <div className="flex flex-1 items-center justify-end gap-2 md:hidden">
+        <ThemeToggle size="comfortable" />
         {status === "loading" ? (
           <span
             className="h-10 w-[7.25rem] shrink-0 animate-pulse rounded-full bg-skeleton"

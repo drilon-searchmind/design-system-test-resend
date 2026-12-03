@@ -30,8 +30,9 @@ export function WorkloadSummaryStrip({
   const backlogTone = openOverdue > 0 ? "bad" : openHigh > 4 ? "warn" : openTasks > 12 ? "warn" : "ok";
 
   return (
-    <section className="grid gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
+    <section className="grid items-stretch gap-[length:var(--ds-studio-stack)] sm:grid-cols-2 xl:grid-cols-4">
       <CalcExplainPopover
+        block
         title="Åbne opgaver"
         formula="count(åbne opgaver i porteføljen)"
         rows={[
@@ -40,12 +41,13 @@ export function WorkloadSummaryStrip({
           { label: "Overskredet", value: String(openOverdue) },
         ]}
         result={{ label: "Åbne opgaver", value: String(openTasks) }}
-        className="w-full"
+        className="h-full w-full min-w-0"
       >
-        <PulseKpiCard label="Åbne opgaver" value={String(openTasks)} tone={backlogTone} className="w-full" />
+        <PulseKpiCard label="Åbne opgaver" value={String(openTasks)} tone={backlogTone} className="h-full w-full" />
       </CalcExplainPopover>
 
       <CalcExplainPopover
+        block
         title="Forbrug / tildelt"
         formula="tracked ÷ assigned"
         rows={[
@@ -57,17 +59,18 @@ export function WorkloadSummaryStrip({
           value: assigned > 0 ? formatPercent(util) : "—",
         }}
         note="Over 100 % betyder mere tid registreret end estimeret/tildelt."
-        className="w-full"
+        className="h-full w-full min-w-0"
       >
         <PulseKpiCard
           label="Forbrug / tildelt"
           value={assigned > 0 ? formatPercent(util) : "—"}
           tone={utilTone}
-          className="w-full"
+          className="h-full w-full"
         />
       </CalcExplainPopover>
 
       <CalcExplainPopover
+        block
         title="Tildelt vs. kapacitet"
         formula="assigned ÷ capacity"
         rows={[
@@ -79,17 +82,18 @@ export function WorkloadSummaryStrip({
           value: capacity > 0 ? formatPercent(sellThrough) : "—",
         }}
         note="Hvor meget af teamets kapacitet der er solgt/tildelt."
-        className="w-full"
+        className="h-full w-full min-w-0"
       >
         <PulseKpiCard
           label="Tildelt vs. kapacitet"
           value={capacity > 0 ? formatPercent(sellThrough) : "—"}
           tone={sellTone}
-          className="w-full"
+          className="h-full w-full"
         />
       </CalcExplainPopover>
 
       <CalcExplainPopover
+        block
         title="Fakturerbare timer"
         formula="Σ billable time entries (perioden)"
         rows={[
@@ -102,13 +106,13 @@ export function WorkloadSummaryStrip({
           label: "Fakturerbare",
           value: `${formatCompactNumber(billableHoursMonth)} t`,
         }}
-        className="w-full"
+        className="h-full w-full min-w-0"
       >
         <PulseKpiCard
           label="Fakturerbare timer"
           value={`${formatCompactNumber(billableHoursMonth)} t`}
           tone="brand"
-          className="w-full"
+          className="h-full w-full"
         />
       </CalcExplainPopover>
     </section>

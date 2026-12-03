@@ -5,6 +5,8 @@ import { useSession } from "next-auth/react";
 import { useState } from "react";
 
 import { DataSourcePreference } from "@/components/settings/data-source-preference";
+import { DensityPreference } from "@/components/settings/density-preference";
+import { ThemePreference } from "@/components/settings/theme-preference";
 import { SettingsAgencySection } from "@/components/settings/settings-agency-section";
 import { SettingsAdminSection } from "@/components/settings/settings-admin-section";
 import { SettingsPermissionsPanel } from "@/components/settings/settings-permissions-panel";
@@ -50,6 +52,8 @@ export function SettingsWorkspace() {
       : tab === "roller" ?
         <SettingsPermissionsPanel />
       : <>
+          <ThemePreference />
+          <DensityPreference />
           <DataSourcePreference />
           {isAdmin ? <SettingsAdminSection /> : null}
         </>

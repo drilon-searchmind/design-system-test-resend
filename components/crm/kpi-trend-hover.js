@@ -1,8 +1,9 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
+import { placeHoverFloat, releaseHoverFloat, updateHoverFloatSize } from "@/lib/crm/hover-float-place";
 import { cn } from "@/lib/utils";
 
 /**
@@ -12,6 +13,8 @@ import { cn } from "@/lib/utils";
 const CHART_W = 264;
 const CHART_H = 96;
 const PAD_Y = 6;
+const PANEL_W = CHART_W + 26;
+const EST_H = 198;
 
 /** @param {number} v */
 function defaultFormat(v) {
@@ -93,30 +96,64 @@ export function KpiTrendHover({ children, title, points, format = defaultFormat,
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const id = useId();
+  const floatId = `kpi-trend:${id}`;
+
+  const place = useCallback(
+    (height = EST_H) => {
+      const el = ref.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const next = placeHoverFloat({
+        id: floatId,
+        anchorRect: rect,
+        width: PANEL_W,
+        height,
+        prefer: "below",
+      });
+      setPos(next);
+    },
+    [floatId],
+  );
 
   const show = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const width = CHART_W + 26;
-    const left = Math.min(Math.max(12, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 12);
-    const below = rect.bottom + 8;
-    const top = below + 190 > window.innerHeight ? Math.max(12, rect.top - 198) : below;
-    setPos({ top, left });
+    place(EST_H);
     setOpen(true);
-  }, []);
-  const hide = useCallback(() => setOpen(false), []);
+  }, [place]);
+
+  const hide = useCallback(() => {
+    setOpen(false);
+    releaseHoverFloat(floatId);
+  }, [floatId]);
+
+  useLayoutEffect(() => {
+    if (!open || !panelRef.current || !ref.current) return;
+    const box = panelRef.current.getBoundingClientRect();
+    const height = Math.max(1, Math.ceil(box.height));
+    const width = Math.max(1, Math.ceil(box.width));
+    updateHoverFloatSize(floatId, { width, height });
+    const next = placeHoverFloat({
+      id: floatId,
+      anchorRect: ref.current.getBoundingClientRect(),
+      width,
+      height,
+      prefer: "below",
+    });
+    setPos((prev) => (prev.top === next.top && prev.left === next.left ? prev : next));
+  }, [open, points, title, floatId]);
+
+  useEffect(() => () => releaseHoverFloat(floatId), [floatId]);
 
   const usable = (points ?? []).filter((p) => typeof p.value === "number" && Number.isFinite(p.value));
   if (!points || usable.length < 2) {
-    return <div className={className}>{children}</div>;
+    return <div className={cn("min-w-0", className)}>{children}</div>;
   }
 
   return (
     <div
       ref={ref}
-      className={cn("relative", className)}
+      className={cn("relative min-w-0", className)}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={show}
@@ -127,10 +164,11 @@ export function KpiTrendHover({ children, title, points, format = defaultFormat,
       {open && typeof document !== "undefined" ?
         createPortal(
           <div
+            ref={panelRef}
             id={id}
             role="tooltip"
             className="pointer-events-none fixed z-[200] rounded-xl border border-border bg-canvas p-3 text-fg shadow-xl"
-            style={{ top: pos.top, left: pos.left, width: CHART_W + 26 }}
+            style={{ top: pos.top, left: pos.left, width: PANEL_W }}
           >
             <p className="mb-2 text-[11px] font-semibold tracking-[-0.01em] text-fg">{title} · seneste 12 mdr.</p>
             <KpiTrendChart points={points} format={format} />

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { useTheme, useThemeToggle } from "./use-theme";
 
 const baseToggle =
-  "inline-flex shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted text-fg hover:bg-muted-surface-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex shrink-0 items-center justify-center rounded-full border border-border bg-surface-muted text-fg transition hover:bg-surface-muted-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** @param {{ className?: string; size?: "default" | "comfortable" }} props */
 export function ThemeToggle({ className, size = "default" }) {
@@ -22,8 +22,8 @@ export function ThemeToggle({ className, size = "default" }) {
         className,
       )}
       aria-pressed={isLight}
-      aria-label={isLight ? "Switch to dark theme" : "Switch to light theme"}
-      title={isLight ? "Dark mode" : "Light mode"}
+      aria-label={isLight ? "Skift til mørkt tema" : "Skift til lyst tema"}
+      title={isLight ? "Mørkt tema" : "Lyst tema"}
       onClick={() => toggle()}
     >
       {isLight ? <MoonGlyph className="h-4 w-4" /> : <SunGlyph className="h-4 w-4" />}

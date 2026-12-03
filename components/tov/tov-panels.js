@@ -95,7 +95,7 @@ export function TovPreviewPanel({ clientKey, preview, model, onChanged }) {
           <p className="mb-2 font-sans text-[11px] text-fg-quiet">
             {preview.title ? `${preview.title} · ` : ""}Genereret {formatTovDate(preview.generatedAt)} · {preview.model}
           </p>
-          <div className="overflow-auto rounded-lg border border-border bg-white">
+          <div className="overflow-auto rounded-lg border border-border bg-surface-card">
             {/* sandbox without allow-scripts: generated markup can never run code */}
             <iframe
               title="Brand Core – brand guidelines"

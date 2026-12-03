@@ -1,9 +1,10 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { useDataSource } from "@/components/crm/use-data-source";
+import { placeHoverFloat, releaseHoverFloat, updateHoverFloatSize } from "@/lib/crm/hover-float-place";
 import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { formatCurrencyCompact, formatPercent } from "@/lib/crm/format-da";
 import { cn } from "@/lib/utils";
@@ -101,21 +102,30 @@ export function MetricHistoryHover({ clientId, metric, children, className, curr
   const tried = useRef(false);
   const hovering = useRef(false);
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const panelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const id = useId();
+  const floatId = `metric-history:${id}`;
+  const panelW = CHART_W + 26;
+  const estH = 198;
 
   const usable = (points ?? []).filter((p) => typeof p.value === "number" && Number.isFinite(p.value));
   const canChart = usable.length >= 2;
 
-  const place = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const width = CHART_W + 26;
-    const left = Math.min(Math.max(12, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - 12);
-    const below = rect.bottom + 8;
-    const top = below + 190 > window.innerHeight ? Math.max(12, rect.top - 198) : below;
-    setPos({ top, left });
-  }, []);
+  const place = useCallback(
+    (height = estH) => {
+      const el = ref.current;
+      if (!el) return;
+      const next = placeHoverFloat({
+        id: floatId,
+        anchorRect: el.getBoundingClientRect(),
+        width: panelW,
+        height,
+        prefer: "below",
+      });
+      setPos(next);
+    },
+    [floatId, panelW],
+  );
 
   const load = useCallback(async () => {
     if (tried.current || dataSource === "demo") return;
@@ -144,14 +154,32 @@ export function MetricHistoryHover({ clientId, metric, children, className, curr
   // When points arrive while still hovering, open the chart.
   useEffect(() => {
     if (!hovering.current || !canChart) return;
-    place();
+    place(estH);
     setOpen(true);
-  }, [canChart, points, place]);
+  }, [canChart, points, place, estH]);
+
+  useLayoutEffect(() => {
+    if (!open || !panelRef.current || !ref.current) return;
+    const box = panelRef.current.getBoundingClientRect();
+    const height = Math.max(1, Math.ceil(box.height));
+    const width = Math.max(1, Math.ceil(box.width));
+    updateHoverFloatSize(floatId, { width, height });
+    const next = placeHoverFloat({
+      id: floatId,
+      anchorRect: ref.current.getBoundingClientRect(),
+      width,
+      height,
+      prefer: "below",
+    });
+    setPos((prev) => (prev.top === next.top && prev.left === next.left ? prev : next));
+  }, [open, points, loading, canChart, floatId]);
+
+  useEffect(() => () => releaseHoverFloat(floatId), [floatId]);
 
   const onEnter = () => {
     if (dataSource === "demo") return;
     hovering.current = true;
-    place();
+    place(estH);
     setOpen(true);
     void load();
   };
@@ -159,6 +187,7 @@ export function MetricHistoryHover({ clientId, metric, children, className, curr
   const onLeave = () => {
     hovering.current = false;
     setOpen(false);
+    releaseHoverFloat(floatId);
   };
 
   const format =
@@ -183,10 +212,11 @@ export function MetricHistoryHover({ clientId, metric, children, className, curr
       {open && typeof document !== "undefined" ?
         createPortal(
           <div
+            ref={panelRef}
             id={id}
             role="tooltip"
             className="pointer-events-none fixed z-[200] rounded-xl border border-border bg-canvas p-3 text-fg shadow-xl"
-            style={{ top: pos.top, left: pos.left, width: CHART_W + 26 }}
+            style={{ top: pos.top, left: pos.left, width: panelW }}
           >
             <p className="mb-2 text-[11px] font-semibold tracking-[-0.01em] text-fg">
               {TITLES[metric]} · seneste 12 mdr.
