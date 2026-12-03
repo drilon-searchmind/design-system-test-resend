@@ -22,7 +22,7 @@ export function ThemePreference() {
             theme === "dark" ? "bg-surface-active text-fg" : "text-fg-muted hover:text-fg",
           )}
           aria-pressed={theme === "dark"}
-          onClick={() => setStoredTheme("dark")}
+          onClick={(e) => setStoredTheme("dark", e)}
         >
           Mørk
         </button>
@@ -33,7 +33,7 @@ export function ThemePreference() {
             theme === "light" ? "bg-surface-active text-fg" : "text-fg-muted hover:text-fg",
           )}
           aria-pressed={theme === "light"}
-          onClick={() => setStoredTheme("light")}
+          onClick={(e) => setStoredTheme("light", e)}
         >
           Lys
         </button>

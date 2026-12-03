@@ -51,10 +51,29 @@ function applyTheme(theme) {
 }
 
 /**
- * Switch theme with an optional right→left slide (View Transitions API).
- * @param {ThemeId} theme
+ * Circle origin for the theme reveal (button center preferred).
+ * @param {Pick<MouseEvent, 'clientX' | 'clientY' | 'currentTarget'> | null | undefined} event
+ * @returns {{ x: number; y: number }}
  */
-export function setStoredTheme(theme) {
+function resolveThemeOrigin(event) {
+  const el = event?.currentTarget;
+  if (el && typeof el.getBoundingClientRect === "function") {
+    const rect = el.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+  if (event && typeof event.clientX === "number" && typeof event.clientY === "number") {
+    return { x: event.clientX, y: event.clientY };
+  }
+  // Fallback: top-right toggle area
+  return { x: Math.max(24, window.innerWidth - 40), y: 40 };
+}
+
+/**
+ * Switch theme with a circular View Transition from the toggle (Effect.Labs-style).
+ * @param {ThemeId} theme
+ * @param {Pick<MouseEvent, 'clientX' | 'clientY' | 'currentTarget'> | null} [event]
+ */
+export function setStoredTheme(theme, event = null) {
   const resolved = normalizeTheme(theme);
   if (typeof document === "undefined") return;
 
@@ -74,20 +93,36 @@ export function setStoredTheme(theme) {
     return;
   }
 
-  root.dataset.themeTransition = "slide-rtl";
+  const { x, y } = resolveThemeOrigin(event);
+  const endRadius = Math.hypot(
+    Math.max(x, window.innerWidth - x),
+    Math.max(y, window.innerHeight - y),
+  );
+
+  root.style.setProperty("--theme-cx", `${x}px`);
+  root.style.setProperty("--theme-cy", `${y}px`);
+  root.style.setProperty("--theme-r", `${endRadius}px`);
+  root.dataset.themeTransition = resolved === "light" ? "circle-to-light" : "circle-to-dark";
+
   const transition = document.startViewTransition(() => {
     applyTheme(resolved);
   });
 
   void transition.finished.finally(() => {
     delete root.dataset.themeTransition;
+    root.style.removeProperty("--theme-cx");
+    root.style.removeProperty("--theme-cy");
+    root.style.removeProperty("--theme-r");
   });
 }
 
-/** @returns {() => void} */
+/** @returns {(event?: Pick<MouseEvent, 'clientX' | 'clientY' | 'currentTarget'>) => void} */
 export function useThemeToggle() {
   const theme = useTheme();
-  return useCallback(() => {
-    setStoredTheme(theme === "light" ? "dark" : "light");
-  }, [theme]);
+  return useCallback(
+    (event) => {
+      setStoredTheme(theme === "light" ? "dark" : "light", event ?? null);
+    },
+    [theme],
+  );
 }

@@ -85,7 +85,7 @@ export default function RootLayout({ children }) {
           dangerouslySetInnerHTML={{ __html: themeInitScriptInnerHtml() }}
           suppressHydrationWarning
         />
-        {/* Fixed canvas layer — only this slides on theme change */}
+        {/* Fixed canvas layer — painted behind UI; theme circle captures whole page */}
         <div className="theme-bg-layer" aria-hidden />
         <AppProviders>
           <div className="theme-ui-layer flex min-h-0 flex-1 flex-col">

@@ -24,7 +24,7 @@ export function ThemeToggle({ className, size = "default" }) {
       aria-pressed={isLight}
       aria-label={isLight ? "Skift til mørkt tema" : "Skift til lyst tema"}
       title={isLight ? "Mørkt tema" : "Lyst tema"}
-      onClick={() => toggle()}
+      onClick={(e) => toggle(e)}
     >
       {isLight ? <MoonGlyph className="h-4 w-4" /> : <SunGlyph className="h-4 w-4" />}
     </button>

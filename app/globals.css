@@ -534,15 +534,14 @@ html[data-density="spacious"] {
 }
 
 /**
- * Theme canvas — fixed behind UI. View-transition-name isolates the slide
- * so chrome/content stay put while only the background moves.
+ * Theme canvas — fixed behind UI. Not given a view-transition-name so theme
+ * switches capture the whole page for a circular reveal (Effect.Labs style).
  */
 .theme-bg-layer {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  view-transition-name: theme-bg;
   background:
     radial-gradient(
       1200px 600px at 12% -10%,
@@ -555,17 +554,11 @@ html[data-density="spacious"] {
       transparent 55%
     ),
     var(--tally-paper-0, var(--ds-canvas));
-  background-attachment: fixed;
 }
 
-/**
- * Live UI sits above the canvas. Named so View Transitions can keep it
- * stacked over the sliding background (VT groups otherwise cover the page).
- */
 .theme-ui-layer {
   position: relative;
   z-index: 1;
-  view-transition-name: theme-ui;
 }
 
 /** Dark Tally — default (DESIGN.md) */
@@ -1161,68 +1154,70 @@ html[data-theme="light"] [data-surface="marketing-tally"] {
 }
 
 /**
- * Theme switch — only `.theme-bg-layer` slides (right → left), under UI.
- * Root is not captured; UI freezes in place above the sliding canvas.
+ * Theme switch — circular reveal from the toggle (View Transitions).
+ * Light expands from the button; dark collapses the previous light into it.
+ * Origin: --theme-cx / --theme-cy / --theme-r set in setStoredTheme().
  */
-@keyframes theme-slide-in-rtl {
+@keyframes theme-circle-in {
   from {
-    transform: translateX(100%);
+    clip-path: circle(0px at var(--theme-cx, 50%) var(--theme-cy, 50%));
   }
   to {
-    transform: translateX(0);
+    clip-path: circle(var(--theme-r, 150%) at var(--theme-cx, 50%) var(--theme-cy, 50%));
   }
 }
 
-@keyframes theme-slide-out-rtl {
+@keyframes theme-circle-out {
   from {
-    transform: translateX(0);
+    clip-path: circle(var(--theme-r, 150%) at var(--theme-cx, 50%) var(--theme-cy, 50%));
   }
   to {
-    transform: translateX(-18%);
+    clip-path: circle(0px at var(--theme-cx, 50%) var(--theme-cy, 50%));
   }
 }
 
 @supports (view-transition-name: none) {
-  /* Don't snapshot the whole document — only named layers participate. */
-  html[data-theme-transition="slide-rtl"] {
-    view-transition-name: none;
-  }
-
-  html[data-theme-transition="slide-rtl"]::view-transition {
+  html[data-theme-transition^="circle"]::view-transition {
     background-color: transparent;
   }
 
-  html[data-theme-transition="slide-rtl"]::view-transition-group(theme-bg) {
-    z-index: 0;
+  html[data-theme-transition^="circle"]::view-transition-group(root) {
+    animation-duration: 0.6s;
   }
 
-  html[data-theme-transition="slide-rtl"]::view-transition-group(theme-ui) {
+  html[data-theme-transition^="circle"]::view-transition-old(root),
+  html[data-theme-transition^="circle"]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+    /* Avoid default cross-fade fighting the clip-path */
+    height: 100%;
+    width: 100%;
+  }
+
+  /* Dark → light: new (light) grows from the toggle */
+  html[data-theme-transition="circle-to-light"]::view-transition-old(root) {
     z-index: 1;
   }
 
-  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-ui),
-  html[data-theme-transition="slide-rtl"]::view-transition-new(theme-ui) {
-    animation: none;
-    mix-blend-mode: normal;
+  html[data-theme-transition="circle-to-light"]::view-transition-new(root) {
+    z-index: 2;
+    animation: theme-circle-in 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
 
-  /* Instantly show the post-theme UI; hide the pre-theme snapshot. */
-  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-ui) {
-    opacity: 0;
+  /* Light → dark: old (light) shrinks into the toggle, revealing dark beneath */
+  html[data-theme-transition="circle-to-dark"]::view-transition-old(root) {
+    z-index: 2;
+    animation: theme-circle-out 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
 
-  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-bg) {
-    animation: theme-slide-out-rtl 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  html[data-theme-transition="slide-rtl"]::view-transition-new(theme-bg) {
-    animation: theme-slide-in-rtl 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  html[data-theme-transition="circle-to-dark"]::view-transition-new(root) {
+    z-index: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme-transition="slide-rtl"]::view-transition-old(theme-bg),
-  html[data-theme-transition="slide-rtl"]::view-transition-new(theme-bg) {
+  html[data-theme-transition^="circle"]::view-transition-old(root),
+  html[data-theme-transition^="circle"]::view-transition-new(root) {
     animation: none !important;
   }
 }
