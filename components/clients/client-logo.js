@@ -2,20 +2,21 @@
 
 import { useState } from "react";
 
-import { faviconUrl, resolveClientDomain } from "@/lib/crm/client-domain";
+import { faviconUrl, resolveClientDomain, resolveClientLogoSrc } from "@/lib/crm/client-domain";
 import { cn } from "@/lib/utils";
 
-/** Google returnerer en 16px standard-globus når et domæne ikke har et favicon. */
-const MIN_FAVICON_PX = 17;
-
 /**
- * Kundelogo: favicon for kundens primære domæne, ellers initialer på farvet baggrund.
+ * Kundelogo: cached favicon via `/api/clients/[id]/logo` (Mongo), ellers Google for
+ * ad-hoc hosts / demo fallback, ellers initialer på farvet baggrund.
  *
  * @param {{
  *   client: {
+ *     id?: string | null;
+ *     slug?: string | null;
  *     name?: string;
  *     logo?: string;
  *     hue?: number;
+ *     logoSrc?: string | null;
  *     primaryDomain?: string | null;
  *     domains?: Array<{ domain?: string; isPrimary?: boolean }> | null;
  *     clickUpTaskName?: string | null;
@@ -27,11 +28,18 @@ const MIN_FAVICON_PX = 17;
  */
 export function ClientLogo({ client, fallbackDomains, variant = "gradient", className }) {
   const domain = resolveClientDomain(client, fallbackDomains);
-  const [loadedFor, setLoadedFor] = useState("");
+  const preferred = resolveClientLogoSrc(client, fallbackDomains);
+  const [googleFallbackFor, setGoogleFallbackFor] = useState("");
   const [failedFor, setFailedFor] = useState("");
+  const [loadedFor, setLoadedFor] = useState("");
+
+  const src =
+    googleFallbackFor && preferred && googleFallbackFor === preferred && domain ?
+      faviconUrl(domain)
+    : preferred;
   const hue = typeof client.hue === "number" ? client.hue : 220;
-  const showFavicon = Boolean(domain) && failedFor !== domain;
-  const loaded = showFavicon && loadedFor === domain;
+  const showImage = Boolean(src) && failedFor !== src;
+  const loaded = showImage && loadedFor === src;
 
   return (
     <span
@@ -51,20 +59,37 @@ export function ClientLogo({ client, fallbackDomains, variant = "gradient", clas
       <span className={cn(loaded && "invisible")} aria-hidden={loaded}>
         {client.logo ?? String(client.name ?? "?").slice(0, 2).toUpperCase()}
       </span>
-      {showFavicon ?
-        // eslint-disable-next-line @next/next/no-img-element -- eksternt favicon, ingen next/image-config
+      {showImage ?
+        // eslint-disable-next-line @next/next/no-img-element -- cached/local or eksternt favicon
         <img
-          key={domain}
-          src={faviconUrl(domain)}
+          key={src}
+          src={src}
           alt={client.name ? `${client.name} logo` : ""}
           loading="lazy"
           referrerPolicy="no-referrer"
           className={cn("absolute inset-[18%] size-[64%] object-contain", !loaded && "opacity-0")}
           onLoad={(e) => {
-            if (e.currentTarget.naturalWidth < MIN_FAVICON_PX) setFailedFor(domain);
-            else setLoadedFor(domain);
+            // Google's default globe is 16px — treat as missing.
+            if (src.startsWith("http") && e.currentTarget.naturalWidth < 17) {
+              setFailedFor(src);
+              return;
+            }
+            setLoadedFor(src);
           }}
-          onError={() => setFailedFor(domain)}
+          onError={() => {
+            // API miss (demo / no session image): fall back to Google when we know the domain.
+            if (
+              preferred &&
+              src === preferred &&
+              preferred.startsWith("/api/clients/") &&
+              domain &&
+              googleFallbackFor !== preferred
+            ) {
+              setGoogleFallbackFor(preferred);
+              return;
+            }
+            setFailedFor(src);
+          }}
         />
       : null}
     </span>

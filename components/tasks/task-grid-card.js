@@ -1,9 +1,14 @@
 import Link from "next/link";
 
+import { ClientLogo } from "@/components/clients/client-logo";
 import { TaskPriorityChip } from "@/components/crm/task-priority-chip";
 import { TaskStatusChip } from "@/components/crm/task-status-chip";
-import { taskHref } from "@/config/routes";
+import {
+  TaskAssigneeAvatars,
+  resolveTaskAssignees,
+} from "@/components/tasks/task-assignee-avatars";
 import { TaskSubtaskBadge } from "@/components/tasks/task-subtask-badge";
+import { taskHref } from "@/config/routes";
 import { formatHoursCompactDa, formatIsoDateDa } from "@/lib/crm/format-da";
 import { taskDaysUntilDue, taskIsDone, taskIsOverdue, taskIsSubTaskRow } from "@/lib/crm/task-utils";
 import { cn } from "@/lib/utils";
@@ -18,7 +23,9 @@ import { cn } from "@/lib/utils";
  *     clientName: string;
  *     clientLogo: string;
  *     clientHue: number;
+ *     clientPrimaryDomain?: string;
  *     assigneeId: string;
+ *     assigneeIds?: string[];
  *     dept: string;
  *     status: string;
  *     priority: 'high' | 'medium' | 'low';
@@ -32,9 +39,10 @@ import { cn } from "@/lib/utils";
  *   };
  *   dueReferenceIso: string;
  *   departments?: Array<{ id: string; short?: string }>;
+ *   team?: Array<{ id: string; name: string; avatar?: string; hue?: number; image?: string }>;
  * }} props
  */
-export function TaskGridCard({ row, dueReferenceIso, departments = [] }) {
+export function TaskGridCard({ row, dueReferenceIso, departments = [], team = [] }) {
   const dep = departments.find((d) => d.id === row.dept);
   const overdue = taskIsOverdue(row, dueReferenceIso);
   const daysLeft =
@@ -42,6 +50,14 @@ export function TaskGridCard({ row, dueReferenceIso, departments = [] }) {
 
   const depShort =
     typeof dep?.short === "string" ? dep.short : row.dept ? row.dept.slice(0, 4).toUpperCase() : "—";
+
+  const assigneeKeys =
+    Array.isArray(row.assigneeIds) && row.assigneeIds.length ?
+      row.assigneeIds
+    : row.assigneeId ?
+      [row.assigneeId]
+    : [];
+  const assignees = resolveTaskAssignees(assigneeKeys, team);
 
   return (
     <Link
@@ -69,16 +85,28 @@ export function TaskGridCard({ row, dueReferenceIso, departments = [] }) {
             <p className="mt-1 font-sans text-[10px] text-fg-quiet">Under {row.parentTaskTitle}</p>
           : null}
         </div>
-        <span
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-[12px] font-semibold text-white"
-          style={{ background: `oklch(62% 0.14 ${row.clientHue})` }}
-        >
-          {row.clientLogo}
-        </span>
+        <ClientLogo
+          client={{
+            id: row.clientId,
+            name: row.clientName,
+            logo: row.clientLogo,
+            hue: row.clientHue,
+            primaryDomain: row.clientPrimaryDomain || null,
+          }}
+          variant="solid"
+          className="size-9 rounded-lg text-[12px]"
+        />
       </div>
 
-      <div className="mt-2 font-sans text-[11px] text-fg-muted">
-        <span className="font-medium text-fg-soft">Kunde:</span> {row.clientName}
+      <div className="mt-2 flex items-center justify-between gap-2 font-sans text-[11px] text-fg-muted">
+        <div className="min-w-0 truncate">
+          <span className="font-medium text-fg-soft">Kunde:</span> {row.clientName}
+        </div>
+        <TaskAssigneeAvatars
+          assignees={assignees}
+          size="md"
+          ringClassName="ring-2 ring-surface-card"
+        />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">

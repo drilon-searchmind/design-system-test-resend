@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { ClientLogo } from "@/components/clients/client-logo";
 import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
 import { usePersistedState } from "@/lib/use-persisted-state";
 import { TasksKanban } from "@/components/tasks/tasks-kanban";
@@ -73,6 +74,7 @@ const GRID = SHOW_TASK_PRIORITY ? GRID_WITH_PRIO : GRID_NO_PRIO;
  *     clientName: string;
  *     clientLogo: string;
  *     clientHue: number;
+ *     clientPrimaryDomain?: string;
  *     assigneeId: string;
  *     assigneeIds?: string[];
  *     dept: string;
@@ -137,12 +139,17 @@ function TaskTableRow({ row, teamById, deptById, taskDueReferenceIso, showBorder
       </div>
 
       <div className="flex min-w-0 items-center gap-2">
-        <span
-          className="flex size-[26px] shrink-0 items-center justify-center rounded-md border border-border text-[10.5px] font-semibold text-white"
-          style={{ background: `oklch(62% 0.14 ${row.clientHue})` }}
-        >
-          {row.clientLogo}
-        </span>
+        <ClientLogo
+          client={{
+            id: row.clientId,
+            name: row.clientName,
+            logo: row.clientLogo,
+            hue: row.clientHue,
+            primaryDomain: row.clientPrimaryDomain || null,
+          }}
+          variant="solid"
+          className="size-[26px] rounded-md text-[10.5px]"
+        />
         <span className="truncate font-sans text-[12px] text-fg-muted">{row.clientName}</span>
       </div>
 
@@ -578,6 +585,7 @@ export function TasksDirectory({
         <TasksKanban
           tasks={filtered}
           departments={departments}
+          team={team}
           taskDueReferenceIso={taskDueReferenceIso}
           onStatusChange={onStatusChange}
         />

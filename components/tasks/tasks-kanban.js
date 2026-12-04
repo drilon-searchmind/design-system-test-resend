@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 
+import { ClientLogo } from "@/components/clients/client-logo";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { Confetti, makeConfettiPieces } from "@/components/tasks/confetti";
+import {
+  TaskAssigneeAvatars,
+  resolveTaskAssignees,
+} from "@/components/tasks/task-assignee-avatars";
 import { TaskGridCard } from "@/components/tasks/task-grid-card";
 import { taskHref } from "@/config/routes";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
 import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
-import { taskIsDone, taskIsOverdue } from "@/lib/crm/task-utils";
+import { taskIsOverdue } from "@/lib/crm/task-utils";
 import { usePersistedState } from "@/lib/use-persisted-state";
 import { cn } from "@/lib/utils";
 
@@ -33,9 +38,24 @@ const PRIORITY_DOT = {
   low: "bg-fg-quiet",
 };
 
-/** Compact card: title, client, deadline. */
-function CompactCard({ row, dueReferenceIso }) {
+/**
+ * Compact card: title, client logo, assignees, deadline.
+ * @param {{
+ *   row: any;
+ *   dueReferenceIso: string;
+ *   team?: Array<{ id: string; name: string; avatar?: string; hue?: number; image?: string }>;
+ * }} props
+ */
+function CompactCard({ row, dueReferenceIso, team = [] }) {
   const overdue = taskIsOverdue(row, dueReferenceIso);
+  const assigneeKeys =
+    Array.isArray(row.assigneeIds) && row.assigneeIds.length ?
+      row.assigneeIds
+    : row.assigneeId ?
+      [row.assigneeId]
+    : [];
+  const assignees = resolveTaskAssignees(assigneeKeys, team);
+
   return (
     <Link
       href={taskHref(row)}
@@ -52,7 +72,14 @@ function CompactCard({ row, dueReferenceIso }) {
             title={`Prioritet: ${row.priority}`}
           />
         : null}
-        <span className="line-clamp-2 font-sans text-[12.5px] font-medium leading-snug text-fg">{row.title}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 font-sans text-[12.5px] font-medium leading-snug text-fg">
+          {row.title}
+        </span>
+        <TaskAssigneeAvatars
+          assignees={assignees}
+          size="sm"
+          ringClassName="ring-2 ring-surface-card"
+        />
       </div>
       <div
         className={cn(
@@ -60,12 +87,17 @@ function CompactCard({ row, dueReferenceIso }) {
           SHOW_TASK_PRIORITY && "pl-3.5",
         )}
       >
-        <span
-          className="flex size-4 shrink-0 items-center justify-center rounded text-[8px] font-semibold text-white"
-          style={{ background: `oklch(62% 0.14 ${row.clientHue})` }}
-        >
-          {row.clientLogo}
-        </span>
+        <ClientLogo
+          client={{
+            id: row.clientId,
+            name: row.clientName,
+            logo: row.clientLogo,
+            hue: row.clientHue,
+            primaryDomain: row.clientPrimaryDomain || null,
+          }}
+          variant="solid"
+          className="size-4 rounded text-[8px]"
+        />
         <span className="min-w-0 flex-1 truncate">{row.clientName}</span>
         <span
           className={cn(
@@ -101,11 +133,12 @@ function setTiltedDragImage(node, e) {
  * @param {{
  *   tasks: Array<any>;
  *   departments: Array<{ id: string; short?: string }>;
+ *   team?: Array<{ id: string; name: string; avatar?: string; hue?: number; image?: string }>;
  *   taskDueReferenceIso: string;
  *   onStatusChange?: (task: any, nextStatus: string) => void;
  * }} props
  */
-export function TasksKanban({ tasks, departments, taskDueReferenceIso, onStatusChange }) {
+export function TasksKanban({ tasks, departments, team = [], taskDueReferenceIso, onStatusChange }) {
   const [view, setView] = usePersistedState("crm:tasks:kanban-view:v1", "normal", { validate: validateView });
   const [draggingId, setDraggingId] = useState(/** @type {string | null} */ (null));
   const [overStatus, setOverStatus] = useState(/** @type {string | null} */ (null));
@@ -248,8 +281,13 @@ export function TasksKanban({ tasks, departments, taskDueReferenceIso, onStatusC
                         )}
                       >
                         {compact ?
-                          <CompactCard row={row} dueReferenceIso={taskDueReferenceIso} />
-                        : <TaskGridCard row={row} dueReferenceIso={taskDueReferenceIso} departments={departments} />}
+                          <CompactCard row={row} dueReferenceIso={taskDueReferenceIso} team={team} />
+                        : <TaskGridCard
+                            row={row}
+                            dueReferenceIso={taskDueReferenceIso}
+                            departments={departments}
+                            team={team}
+                          />}
                         {canMove && !compact ?
                           <label className="mt-1 flex items-center gap-2 px-1 md:hidden">
                             <span className="text-[10px] text-fg-quiet">Flyt til</span>
