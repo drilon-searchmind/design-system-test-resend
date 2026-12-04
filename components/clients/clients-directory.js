@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ClientGridCard } from "@/components/clients/client-grid-card";
 import { ClientLogo } from "@/components/clients/client-logo";
-import { ClientsSummaryStrip } from "@/components/clients/clients-summary-strip";
 import { DIRECTORY_COLUMN_HINTS, DirectoryColumnLabel } from "@/components/clients/directory-column-hint";
 import { MetricHistoryHover } from "@/components/clients/metric-history-hover";
 import { AdvancedFilterBar } from "@/components/crm/advanced-filter-bar";
@@ -61,7 +60,6 @@ const GRID_FULL =
  *   clients?: import('@/lib/crm/pulse-types').PulseClient[];
  *   team?: import('@/lib/crm/pulse-types').PulseTeamMember[];
  *   hoursColumnLabel?: string;
- *   showSummary?: boolean;
  * }} props
  */
 export function ClientsDirectory({
@@ -71,7 +69,6 @@ export function ClientsDirectory({
   clients: clientsProp,
   team: teamProp,
   hoursColumnLabel,
-  showSummary = false,
 }) {
   const dataSource = useDataSource();
   const { data: session } = useSession();
@@ -197,7 +194,6 @@ export function ClientsDirectory({
 
   return (
     <div className="flex flex-col gap-[length:var(--ds-studio-stack)]">
-      {showSummary ? <ClientsSummaryStrip customers={filtered} /> : null}
     <section className="tally-panel overflow-hidden" aria-labelledby={resolvedHeadingId}>
       <div className="flex flex-col gap-3 border-b border-border px-3 py-3 md:flex-row md:flex-wrap md:items-center md:gap-2 md:px-4">
         <h3 id={resolvedHeadingId} className="text-sm font-semibold tracking-[-0.02em] text-fg">

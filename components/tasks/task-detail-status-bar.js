@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** @typedef {'todo' | 'doing' | 'review' | 'done' | 'blocked' | 'cancelled'} TaskUiStatus */
 
 const WORKFLOW = /** @type {const} */ ([
-  { id: "todo", label: "Afventer", hint: "Ikke startet endnu" },
+  { id: "todo", label: "Todo", hint: "Ikke startet endnu" },
   { id: "doing", label: "I gang", hint: "Arbejde pågår" },
   { id: "review", label: "Review", hint: "Klar til gennemgang" },
   { id: "done", label: "Færdig", hint: "Afsluttet og leveret", showCheck: true },
@@ -14,7 +14,6 @@ const WORKFLOW = /** @type {const} */ ([
 
 const SECONDARY = /** @type {const} */ ([
   { id: "blocked", label: "Blokeret", hint: "Afventer afklaring" },
-  { id: "cancelled", label: "Afbrudt", hint: "Opgaven er stoppet" },
 ]);
 
 const ACTIVE_STYLES = {
@@ -134,6 +133,17 @@ export function TaskDetailStatusBar({
 
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sekundær status">
         {SECONDARY.map((step) => renderButton(step.id, step.label, step.hint))}
+        {status === "cancelled" ?
+          <span
+            className={cn(
+              "inline-flex h-7 items-center rounded-md border px-2.5 font-sans text-[11px] font-semibold",
+              ACTIVE_STYLES.cancelled,
+            )}
+            title="Eksisterende status — kan ikke længere vælges"
+          >
+            Afbrudt
+          </span>
+        : null}
       </div>
 
       {saving ?

@@ -165,12 +165,27 @@ export function ContractDetailTermsCard({ contract }) {
 
         {typeof contract.documentBodyMd === "string" && contract.documentBodyMd.trim() ?
           <div className="mt-6">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
-              Kontrakttekst
-            </h3>
-            <pre className="mt-3 max-h-[280px] overflow-y-auto whitespace-pre-wrap rounded-xl border border-border bg-surface-muted/40 p-4 font-sans text-[12px] leading-relaxed text-fg">
-              {contract.documentBodyMd}
-            </pre>
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <h3 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
+                Dokument-preview
+              </h3>
+              <a
+                href={`/api/contracts/${encodeURIComponent(String(contract.id))}/document`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-sans text-[12px] font-medium text-agency-brand hover:underline"
+              >
+                Åbn fuld side
+              </a>
+            </div>
+            <p className="mt-1 font-sans text-[11px] text-fg-quiet">
+              Samme layout som kunden ser ved underskrift / PDF (ikke e-mailen).
+            </p>
+            <iframe
+              title="Kontraktdokument preview"
+              src={`/api/contracts/${encodeURIComponent(String(contract.id))}/document`}
+              className="mt-3 h-[min(70vh,720px)] w-full rounded-xl border border-border bg-canvas"
+            />
           </div>
         : null}
       </div>

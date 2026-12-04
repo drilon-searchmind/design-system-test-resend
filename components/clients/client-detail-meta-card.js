@@ -195,7 +195,13 @@ export function ClientDetailMetaCard({ client, team = [], canEdit = false, onSav
         ) : null}
       </div>
 
-      <ClientDetailDomainsCard domains={domains} />
+      <ClientDetailDomainsCard
+        domains={domains}
+        client={client}
+        clientSlug={client.id}
+        canEdit={canEdit}
+        onSaved={onSaved}
+      />
     </div>
   );
 }

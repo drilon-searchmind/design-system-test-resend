@@ -10,6 +10,7 @@ export const WORKSPACE_ROUTE_PREFIXES = [
   routes.clients,
   routes.contracts,
   routes.tasks,
+  routes.calendar,
   routes.templates,
   routes.time,
   routes.workload,
@@ -19,7 +20,9 @@ export const WORKSPACE_ROUTE_PREFIXES = [
   routes.team,
   routes.users,
   routes.notifications,
+  routes.kladder,
   routes.reports,
+  routes.toolbox,
   routes.chat,
 ];
 

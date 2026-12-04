@@ -127,33 +127,24 @@ export function ClientDetailEditForm({ draft, onChange, team }) {
               className={clientEditInputClass}
             />
           </Field>
-          <Field label="Status">
-            <select
-              value={draft.status}
-              disabled={!isAdmin}
-              title={isAdmin ? undefined : "Kun administratorer kan ændre status (arkivere/genaktivere)"}
-              onChange={(e) =>
-                patchDraft({ status: /** @type {ClientEditDraft['status']} */ (e.target.value) })
-              }
-              className={clientEditInputClass}
-            >
-              <option value="active">Aktiv</option>
-              <option value="paused">Pause</option>
-              <option value="inactive">Inaktiv</option>
-            </select>
-          </Field>
-          <Field label="Sundhed">
-            <select
-              value={draft.health}
-              onChange={(e) =>
-                patchDraft({ health: /** @type {ClientEditDraft['health']} */ (e.target.value) })
-              }
-              className={clientEditInputClass}
-            >
-              <option value="ok">OK</option>
-              <option value="warn">Advarsel</option>
-              <option value="bad">Kritisk</option>
-            </select>
+          <Field label="Pause" className="sm:col-span-1">
+            <label className="flex h-[38px] items-center gap-2 font-sans text-[13px] text-fg">
+              <input
+                type="checkbox"
+                checked={draft.status === "paused"}
+                disabled={!isAdmin}
+                onChange={(e) =>
+                  patchDraft({
+                    status: e.target.checked ? "paused" : "active",
+                  })
+                }
+                className="size-3.5 accent-[var(--agency-brand)]"
+              />
+              På pause
+              {!isAdmin ?
+                <span className="text-[11px] text-fg-quiet">(kun admin)</span>
+              : null}
+            </label>
           </Field>
           <Field label="Account owner">
             <SearchableSelect

@@ -331,6 +331,7 @@ export function TasksPortfolio() {
               departments={bundle.departments}
               team={bundle.team}
               clientsPicklist={bundle.clientsPicklist}
+              clientDeptAssigneesBySlug={bundle.clientDeptAssigneesBySlug ?? {}}
               taskTemplatesForCreate={bundle.taskTemplatesForCreate ?? []}
               mineAssigneeKey={bundle.mineAssigneeKey ?? ""}
               submitting={createSubmitting}

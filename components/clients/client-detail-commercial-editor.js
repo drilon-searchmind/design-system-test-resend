@@ -11,7 +11,7 @@ import { formatCurrency, formatIsoDateDa } from "@/lib/crm/format-da";
 
 const FIELD_LABELS = {
   retainerAmount: "MRR retainer",
-  oneOffWebAmount: "Engangssalg (web)",
+  oneOffWebAmount: "Engangssalg",
   serviceAgreementAnnual: "Serviceaftale (år)",
 };
 
@@ -131,7 +131,7 @@ export function ClientDetailCommercialEditor({ client, commercialLog = [], canEd
           <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft">Engangs &amp; service</p>
           <dl className="mt-3 space-y-2 text-[13px] text-fg">
             <div className="flex justify-between gap-2">
-              <dt className="text-fg-muted">Engangssalg (web)</dt>
+              <dt className="text-fg-muted">Engangssalg</dt>
               <dd className="font-semibold tabular-nums">{formatCurrency(oneOff, currency)}</dd>
             </div>
             <div className="flex justify-between gap-2">

@@ -5,9 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { CrmAvatar } from "@/components/crm/crm-avatar";
 import { PulseSegmentedControl } from "@/components/pulse/pulse-segmented-control";
 import { TaskFieldStatusHint } from "@/components/tasks/task-detail-inline-fields";
+import { TaskEstimateHoursSelect } from "@/components/tasks/task-estimate-hours-select";
 import { TeamMemberMultiSelect } from "@/components/tasks/team-member-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { formatHoursCompactDa, formatHoursDecimalDa, formatIsoDateDa } from "@/lib/crm/format-da";
+import { snapTaskEstimateHours } from "@/lib/crm/task-estimate-hours";
 import { SHOW_TASK_PRIORITY } from "@/lib/crm/task-priority-ui";
 import { taskDaysUntilDue, taskIsOverdue } from "@/lib/crm/task-utils";
 import { cn } from "@/lib/utils";
@@ -232,22 +234,7 @@ function DueDateField({ dueDate, status, dueReferenceIso, readOnly, fieldStatus,
  * }} props
  */
 function EstimateField({ estimateHours, readOnly, status, onSave }) {
-  const [draft, setDraft] = useState(/** @type {string | null} */ (null));
-  const current = typeof estimateHours === "number" && Number.isFinite(estimateHours) ? estimateHours : null;
-  const value = draft ?? (current === null ? "" : String(current));
-
-  function commit() {
-    if (draft === null) return;
-    const raw = draft.trim().replace(",", ".");
-    setDraft(null);
-    if (raw === "") {
-      if (current !== null) void onSave("estimateHours", { estimateHours: null }, { estimateHours: null });
-      return;
-    }
-    const next = Number.parseFloat(raw);
-    if (!Number.isFinite(next) || next < 0 || next === current) return;
-    void onSave("estimateHours", { estimateHours: next }, { estimateHours: next });
-  }
+  const current = snapTaskEstimateHours(estimateHours);
 
   return (
     <PropertyCell label="Estimeret (t)" status={status}>
@@ -255,26 +242,13 @@ function EstimateField({ estimateHours, readOnly, status, onSave }) {
         <ReadOnlyValue muted={current === null}>
           {current === null ? "Ikke sat" : `${formatHoursCompactDa(current)} t`}
         </ReadOnlyValue>
-      : <input
-          type="number"
-          min={0}
-          step={0.5}
-          inputMode="decimal"
-          value={value}
-          placeholder="Ikke sat"
-          aria-label="Estimerede timer"
-          onFocus={() => setDraft(value)}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              e.currentTarget.blur();
-            } else if (e.key === "Escape") {
-              setDraft(null);
-            }
+      : <TaskEstimateHoursSelect
+          value={current}
+          triggerClassName={cn(INLINE_CONTROL, "h-7 border-transparent bg-transparent hover:border-border hover:bg-canvas")}
+          onChange={(next) => {
+            if (next === current) return;
+            void onSave("estimateHours", { estimateHours: next }, { estimateHours: next });
           }}
-          className={cn(INLINE_CONTROL, "tabular-nums placeholder:font-medium placeholder:text-fg-quiet")}
         />
       }
     </PropertyCell>

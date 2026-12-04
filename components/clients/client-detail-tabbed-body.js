@@ -43,10 +43,10 @@ const BRANDS_TAB_DEF = { id: "brands", label: "Brands" };
  */
 function OverviewSection({ id, title, children }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-[length:var(--ds-studio-stack)]">
+    <section aria-labelledby={id} className="flex flex-col gap-4">
       <h2
         id={id}
-        className="border-b border-border/60 pb-2 pt-2 font-sans text-[13px] font-semibold tracking-[-0.01em] text-fg"
+        className="font-sans text-[12px] font-semibold tracking-[-0.01em] text-fg-muted"
       >
         {title}
       </h2>
@@ -169,25 +169,20 @@ export function ClientDetailTabbedBody({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 border-b border-border/60 pb-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
-          Sektion
-        </p>
-        <nav aria-label="Kunde-undersektioner">
-          <PulseSegmentedControl
-            size="sm"
-            active={resolvedTab}
-            onChange={onTabChange}
-            tabs={tabDefs}
-            className="max-w-full"
-          />
-        </nav>
-      </div>
+      <nav aria-label="Kunde-undersektioner">
+        <PulseSegmentedControl
+          size="sm"
+          active={resolvedTab}
+          onChange={onTabChange}
+          tabs={tabDefs}
+          className="max-w-full"
+        />
+      </nav>
 
       <div role="tabpanel" className="min-w-0">
         {resolvedTab === "overblik" ? (
           <div className="flex flex-col gap-8">
-            <section aria-labelledby="client-tab-overblik" className={stack}>
+            <section aria-labelledby="client-tab-overblik" className="flex flex-col gap-4">
               <h2 id="client-tab-overblik" className="sr-only">
                 Overblik
               </h2>
@@ -197,44 +192,40 @@ export function ClientDetailTabbedBody({
                 openTaskCount={openTaskCount}
                 trends={trends}
               />
-              <ClientDetailDeliveryCard
-                client={client}
-                tasks={tasks}
-                periodLabel={periodLabel}
-              />
-              <ClientDetailServiceChecklist
-                client={client}
-                team={roster ?? []}
-                canEdit={canEditClient}
-                onSaved={onClientChanged}
-              />
-              {!isGroup ?
-                <ClientDetailActivityStream
-                  activityFeed={activityFeed}
-                  notes={notes}
-                  latestActivity={latestActivity}
-                  lastContactedAt={client.lastContactedAt}
-                  clientSlug={client.id}
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-start">
+                <ClientDetailDeliveryCard
+                  client={client}
+                  tasks={tasks}
+                  periodLabel={periodLabel}
                 />
-              : null}
-            </section>
-
-            <OverviewSection id="client-section-om-kunden" title="Om kunden">
-              <ClientDetailKundeinfoPanel
-                clientSlug={client.id}
-                clientName={client.name}
-                infoMd={infoMd}
-                canEdit={canEditKundeinfo}
-                onSaved={onKundeinfoSaved}
-                saveUrl={kundeinfoSaveUrl}
-              />
-              <ClientDetailMetaCard
-                client={client}
-                team={roster}
-                canEdit={canEditClient}
-                onSaved={onClientChanged}
-              />
-              <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+                <ClientDetailServiceChecklist
+                  client={client}
+                  team={roster ?? []}
+                  canEdit={canEditClient}
+                  onSaved={onClientChanged}
+                />
+              </div>
+              {!isGroup ?
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)] lg:items-start">
+                  <ClientDetailActivityStream
+                    activityFeed={activityFeed}
+                    notes={notes}
+                    latestActivity={latestActivity}
+                    lastContactedAt={client.lastContactedAt}
+                    clientSlug={client.id}
+                  />
+                  <ClientDetailNotesCard
+                    notes={notes}
+                    teamMembers={notesTeamMembers}
+                    clientSlug={client.id}
+                    canCreate={canEditClient}
+                    disabledHint={notesDisabledHint}
+                    onCreated={onClientChanged}
+                    showAllHref={undefined}
+                    variant="compact"
+                  />
+                </div>
+              : (
                 <ClientDetailNotesCard
                   notes={notes}
                   teamMembers={notesTeamMembers}
@@ -242,52 +233,81 @@ export function ClientDetailTabbedBody({
                   canCreate={canEditClient}
                   disabledHint={notesDisabledHint}
                   onCreated={onClientChanged}
-                  showAllHref={isGroup ? null : undefined}
+                  showAllHref={null}
                   variant="compact"
                 />
-                <div className="flex flex-col gap-[length:var(--ds-studio-stack)]">
-                  <ClientDetailContactsCard
-                    primaryContact={client.primaryContact}
-                    secondaryContact={client.secondaryContact}
-                    clientSlug={client.id}
-                    canEdit={canEditClient}
+              )}
+            </section>
+
+            <OverviewSection id="client-section-om-kunden" title="Om kunden">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
+                <ClientDetailKundeinfoPanel
+                  clientSlug={client.id}
+                  clientName={client.name}
+                  infoMd={infoMd}
+                  canEdit={canEditKundeinfo}
+                  onSaved={onKundeinfoSaved}
+                  saveUrl={kundeinfoSaveUrl}
+                />
+                <ClientDetailMetaCard
+                  client={client}
+                  team={roster}
+                  canEdit={canEditClient}
+                  onSaved={onClientChanged}
+                />
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                <ClientDetailContactsCard
+                  primaryContact={client.primaryContact}
+                  secondaryContact={client.secondaryContact}
+                  clientSlug={client.id}
+                  canEdit={canEditClient}
+                  onSaved={onClientChanged}
+                />
+                <ClientDetailContractCard contract={contract} isGroup={isGroup} />
+              </div>
+            </OverviewSection>
+
+            <OverviewSection id="client-section-okonomi" title="Økonomi">
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                <div className="flex flex-col gap-4">
+                  <ClientDetailCommercialEditor
+                    client={client}
+                    commercialLog={commercialLog}
+                    canEdit={canEditClient && isAdmin}
                     onSaved={onClientChanged}
                   />
-                  <ClientDetailContractCard contract={contract} isGroup={isGroup} />
+                  {isAdmin ?
+                    <ClientDetailAdminServiceBilling client={client} periodLabel={periodLabel} />
+                  : null}
                 </div>
+                <ClientDetailCommercialCard
+                  client={client}
+                  contract={contract}
+                  contractDetailHref={contractDetailHref}
+                />
+              </div>
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                <ClientDetailUpsellsCard
+                  client={client}
+                  team={roster}
+                  canEdit={canEditClient}
+                  onSaved={onClientChanged}
+                />
+                <ClientDetailRetainerTrendCard
+                  clientId={client.id}
+                  currency={client.currency}
+                  history={retainerHistory}
+                />
               </div>
             </OverviewSection>
 
-            <OverviewSection id="client-section-okonomi" title="Økonomi & aftale">
-              <ClientDetailCommercialEditor
-                client={client}
-                commercialLog={commercialLog}
-                canEdit={canEditClient && isAdmin}
-                onSaved={onClientChanged}
-              />
-              {isAdmin ?
-                <ClientDetailAdminServiceBilling client={client} periodLabel={periodLabel} />
-              : null}
-              <ClientDetailUpsellsCard
-                client={client}
-                team={roster}
-                canEdit={canEditClient}
-                onSaved={onClientChanged}
-              />
-              <ClientDetailCommercialCard
-                client={client}
-                contract={contract}
-                contractDetailHref={contractDetailHref}
-              />
-              <ClientDetailRetainerTrendCard clientId={client.id} currency={client.currency} history={retainerHistory} />
-            </OverviewSection>
-
-            <OverviewSection id="client-section-kvalitet" title="NPS & kvalitet">
-              <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <OverviewSection id="client-section-kvalitet" title="NPS">
+              <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
                 <ClientDetailNpsCard client={client} />
                 <ClientDetailInsightsCard client={client} />
+                <ClientDetailAlertsCard clientId={client.id} alerts={visibleAlerts} />
               </div>
-              <ClientDetailAlertsCard clientId={client.id} alerts={visibleAlerts} />
             </OverviewSection>
           </div>
         ) : null}
@@ -300,8 +320,11 @@ export function ClientDetailTabbedBody({
             <ClientDetailTasksCard
               tasks={tasks}
               clientLabel={client.name}
+              clientSlug={isGroup ? "" : client.id}
               team={roster ?? []}
               departments={departments}
+              deptAssignees={client.deptAssignees ?? {}}
+              onCreated={onClientChanged}
             />
           </section>
         ) : null}

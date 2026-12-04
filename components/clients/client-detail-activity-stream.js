@@ -115,14 +115,13 @@ export function ClientDetailActivityStream({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
-            Aktivitetslog
+            Aktivitet
           </h2>
-          <p className="mt-1 font-sans text-[12px] text-fg-quiet">
-            Tid, opgaver, deadlines, kommentarer og kontakt — fuld transparens.
-            {lastContactedAt ?
-              <> · Sidst kontaktet {formatRelativeDa(lastContactedAt)}</>
-            : null}
-          </p>
+          {lastContactedAt ?
+            <p className="mt-1 font-sans text-[11px] text-fg-quiet">
+              Sidst kontaktet {formatRelativeDa(lastContactedAt)}
+            </p>
+          : null}
         </div>
         <Link
           href={`${routes.clients}/${encodeURIComponent(clientSlug)}/notes`}

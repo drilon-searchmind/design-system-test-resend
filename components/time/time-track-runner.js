@@ -97,11 +97,52 @@ const MANUAL_PRESETS = [
   { label: "2 timer", minutes: 120 },
 ];
 
-/** @typedef {{ value: string; label: string; clientSlug?: string; billable?: boolean }} TaskPick */
+/** @typedef {{
+ *   value: string;
+ *   label: string;
+ *   clientSlug?: string;
+ *   billable?: boolean;
+ *   status?: string;
+ *   done?: boolean;
+ *   mine?: boolean;
+ * }} TaskPick */
+
+const TASK_GROUP_MINE = "Mine opgaver";
+const TASK_GROUP_OPEN = "Åbne opgaver";
+const TASK_GROUP_DONE = "Lukkede opgaver";
+const TASK_COLLAPSIBLE_GROUPS = [TASK_GROUP_DONE];
+
+/**
+ * @param {TaskPick[]} tasks
+ * @returns {Array<{ value: string; label: string; group?: string }>}
+ */
+function buildGroupedTaskOptions(tasks) {
+  const mine = [];
+  const open = [];
+  const done = [];
+  for (const t of tasks) {
+    const row = { value: t.value, label: t.label };
+    if (t.done) done.push(row);
+    else if (t.mine) mine.push(row);
+    else open.push(row);
+  }
+  const byLabel = (a, b) => a.label.localeCompare(b.label, "da");
+  mine.sort(byLabel);
+  open.sort(byLabel);
+  done.sort(byLabel);
+
+  /** @type {Array<{ value: string; label: string; group?: string }>} */
+  const out = [];
+  for (const t of mine) out.push({ ...t, group: TASK_GROUP_MINE });
+  for (const t of open) out.push({ ...t, group: mine.length ? TASK_GROUP_OPEN : undefined });
+  // Always group lukkede so they can collapse behind a fold-out.
+  for (const t of done) out.push({ ...t, group: TASK_GROUP_DONE });
+  return out;
+}
 
 export function TimeTrackRunner() {
   const dataSource = useDataSource();
-  const { launchOptions, open: modalOpen } = useTimerModal();
+  const { launchOptions, open: modalOpen, closeTimer } = useTimerModal();
   const isDb = dataSource === "database";
 
   const [trackMode, setTrackMode] = useState("timer");
@@ -218,13 +259,17 @@ export function TimeTrackRunner() {
 
   const tasksForClient = useMemo(() => {
     if (isDb) {
-      return tasksPick
-        .filter((t) => !clientSlug || !t.clientSlug || t.clientSlug === clientSlug)
-        .sort((a, b) => a.label.localeCompare(b.label, "da"));
+      return tasksPick.filter((t) => !clientSlug || !t.clientSlug || t.clientSlug === clientSlug);
     }
-    return TASKS.filter((t) => t.clientId === clientSlug).sort((a, b) =>
-      a.title.localeCompare(b.title, "da"),
-    );
+    return TASKS.filter((t) => t.clientId === clientSlug).map((t) => ({
+      value: t.id,
+      label: t.title,
+      clientSlug: t.clientId,
+      billable: true,
+      done: t.status === "done" || t.status === "cancelled",
+      mine: false,
+      status: t.status,
+    }));
   }, [isDb, clientSlug, tasksPick]);
 
   const secs = elapsedSeconds(active?.startedAt ?? null);
@@ -336,8 +381,7 @@ export function TimeTrackRunner() {
       }
       emitTimerSessionChanged();
       setDurationInput("");
-      setBanner(`Gemt · ${mins} min`);
-      setTimeout(() => setBanner(null), 4500);
+      closeTimer();
     } catch {
       setBanner("Netværksfejl");
     } finally {
@@ -347,12 +391,7 @@ export function TimeTrackRunner() {
 
   const formDisabled = timerFieldsLocked || busy;
 
-  const taskOptions = useMemo(() => {
-    if (isDb) {
-      return tasksForClient.map((t) => ({ value: t.value, label: t.label }));
-    }
-    return tasksForClient.map((t) => ({ value: t.id, label: t.title }));
-  }, [isDb, tasksForClient]);
+  const taskOptions = useMemo(() => buildGroupedTaskOptions(tasksForClient), [tasksForClient]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -532,6 +571,7 @@ export function TimeTrackRunner() {
             emptyOptionLabel="Ingen opgave"
             placeholder="Vælg opgave…"
             searchPlaceholder="Søg opgave…"
+            collapsibleGroups={TASK_COLLAPSIBLE_GROUPS}
             aria-label="Opgave"
           />
         </label>

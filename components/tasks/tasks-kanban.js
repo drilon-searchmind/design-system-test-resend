@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 /** Board columns, left to right. */
 export const KANBAN_COLUMNS = /** @type {const} */ ([
-  { status: "todo", label: "Afventer", dot: "bg-fg-quiet" },
+  { status: "todo", label: "Todo", dot: "bg-fg-quiet" },
   { status: "doing", label: "I gang", dot: "bg-agency-brand" },
   { status: "review", label: "Review", dot: "bg-agency-warn" },
   { status: "done", label: "Færdig", dot: "bg-agency-ok" },

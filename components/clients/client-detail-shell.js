@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { ClientGroupRename } from "@/components/clients/client-group-rename";
@@ -10,6 +10,7 @@ import { ClientDetailEditActions } from "@/components/clients/client-detail-edit
 import { ClientDetailEditForm } from "@/components/clients/client-detail-edit-form";
 import {
   CLIENT_DETAIL_TAB_DEFS,
+  CLIENT_DETAIL_TAB_IDS,
   ClientDetailTabbedBody,
 } from "@/components/clients/client-detail-tabbed-body";
 import { ClientDetailHeader } from "@/components/clients/client-detail-header";
@@ -38,6 +39,7 @@ import {
   SMART_ALERTS,
   TASKS,
   TEAM,
+  TIME_ENTRIES_TODAY,
 } from "@/lib/crm/static-data";
 import { DEMO_CLIENT_GROUP_NAMES } from "@/lib/crm/pulse-demo-bundle";
 import { useReportPeriodState } from "@/lib/crm/use-report-period-state";
@@ -48,11 +50,27 @@ import { cn } from "@/lib/utils";
  */
 export function ClientDetailShell({ clientSlug, groupCvr }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const dataSource = useDataSource();
   const { data: session } = useSession();
   const isAdmin = session?.user?.isAdmin === true;
   const { selection, setSelection, queryParams, subtitle } = useReportPeriodState();
-  const [detailTab, setDetailTab] = useState(CLIENT_DETAIL_TAB_DEFS[0].id);
+  const tabFromUrl = searchParams.get("tab");
+  const initialTab =
+    tabFromUrl &&
+    CLIENT_DETAIL_TAB_IDS.includes(/** @type {(typeof CLIENT_DETAIL_TAB_IDS)[number]} */ (tabFromUrl))
+      ? tabFromUrl
+      : CLIENT_DETAIL_TAB_DEFS[0].id;
+  const [detailTab, setDetailTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (
+      tabFromUrl &&
+      CLIENT_DETAIL_TAB_IDS.includes(/** @type {(typeof CLIENT_DETAIL_TAB_IDS)[number]} */ (tabFromUrl))
+    ) {
+      setDetailTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   const [remote, setRemote] = useState(/** @type {Record<string, unknown> | null} */ (null));
   const [loading, setLoading] = useState(false);
@@ -209,7 +227,20 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
     const notes = demoNoteItems(demoBrandIds.flatMap((id) => NOTES_BY_CLIENT[id] ?? []));
     const contract = demoGroupClient ? null : (CONTRACTS.find((row) => row.clientId === clientSlug) ?? null);
     const retainerHistory = demoGroupClient ? [] : (RETAINER_HISTORY[clientSlug] ?? []);
-    const clientTasks = TASKS.filter((t) => demoBrandIds.includes(t.clientId));
+    const clientTasks = TASKS.filter((t) => demoBrandIds.includes(t.clientId)).map((t) => {
+      const entries = TIME_ENTRIES_TODAY.filter((e) => e.task === t.id);
+      const timeLog = entries.map((e) => ({
+        id: e.id,
+        at: e.at,
+        dur: Number(e.dur) || 0,
+        desc: typeof e.desc === "string" ? e.desc : "",
+      }));
+      return {
+        ...t,
+        loggedMinutes: timeLog.reduce((s, e) => s + e.dur, 0),
+        timeLog,
+      };
+    });
     const demoTrends = demoClientTrends(demoClient, retainerHistory, lastMonths());
     const demoNotesRaw = NOTES_BY_CLIENT[demoBrandIds[0]] ?? [];
     const demoActivity = demoClientActivity(demoClient, {

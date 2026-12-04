@@ -38,7 +38,13 @@ export function ClientDetailNotesCard({
   const preview = notes.slice(0, previewCount);
 
   return (
-    <div className={compact ? "tally-panel p-3 md:p-3.5" : "tally-panel p-4 md:p-5"}>
+    <div
+      className={
+        compact ?
+          "tally-panel flex h-full flex-col p-3 md:p-3.5"
+        : "tally-panel p-4 md:p-5"
+      }
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
           {compact ? "Hurtige noter" : "Seneste noter"}
@@ -51,7 +57,7 @@ export function ClientDetailNotesCard({
       </div>
       {compact ?
         <p className="mt-1 font-sans text-[11px] text-fg-quiet">
-          Kontaktpunkter ligger i aktivitetsstrømmen ovenfor.
+          Hurtige kontaktpunkter — fuldt feed i aktivitetsloggen.
         </p>
       : null}
       <div className={compact ? "mt-2" : "mt-3"}>

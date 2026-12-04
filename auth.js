@@ -239,13 +239,24 @@ export const handlers = {
   },
 };
 
-export async function auth() {
+/** Fake local session only in non-production when Google SSO is not configured. */
+const allowDevSession =
+  !hasGoogleOAuth && process.env.NODE_ENV !== "production";
+
+/**
+ * NextAuth's `auth` (middleware-capable) when Google SSO is configured.
+ * Prefer `auth()` for session reads in RSC / route handlers.
+ */
+export const nextAuthAuth = nextAuth?.auth ?? null;
+
+export async function auth(...args) {
   const mcp = getMcpAuth();
   if (mcp) return mcp.session;
   if (!hasGoogleOAuth) {
+    if (!allowDevSession) return null;
     return getDevSessionPayload();
   }
-  return nextAuth.auth();
+  return nextAuth.auth(...args);
 }
 
 export async function signIn(...args) {

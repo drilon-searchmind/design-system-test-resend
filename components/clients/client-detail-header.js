@@ -11,7 +11,12 @@ import { HealthChip } from "@/components/crm/health-chip";
 import { StatusChip } from "@/components/crm/status-chip";
 import { routes } from "@/config/routes";
 import { clientGroupHref } from "@/lib/crm/client-groups";
-import { CHURN_REASON_LABELS } from "@/lib/crm/client-utils";
+import {
+  clientHealthScore,
+  deriveClientLifecycleStatus,
+  healthToneFromScore,
+  latestNpsFromHistory,
+} from "@/lib/crm/client-metrics";
 import { formatIsoDateDa } from "@/lib/crm/format-da";
 import { cn } from "@/lib/utils";
 
@@ -36,21 +41,16 @@ function ExternalLinkIcon({ className }) {
   );
 }
 
-const STATUS_OPTIONS = [
-  { value: "active", label: "Aktiv" },
-  { value: "paused", label: "Pause" },
-  { value: "inactive", label: "Inaktiv" },
-];
-
-const HEALTH_OPTIONS = [
-  { value: "ok", label: "Sund" },
-  { value: "warn", label: "Advarsel" },
-  { value: "bad", label: "Kritisk" },
-];
-
 /**
  * @param {{
- *   client: import('@/lib/crm/static-data').CLIENTS[number];
+ *   client: import('@/lib/crm/static-data').CLIENTS[number] & {
+ *     indeks?: number | null;
+ *     latestNps?: number | null;
+ *     hoursThisMonth?: number;
+ *     hoursBudget?: number;
+ *     npsHistory?: { score?: number }[];
+ *     serviceEndsAt?: string;
+ *   };
  *   owner: { name: string; role: string; avatar: string; hue: number; image?: string } | null;
  *   trailing?: import('react').ReactNode;
  *   group?: { cvr: string; name: string; href?: string } | null;
@@ -60,7 +60,7 @@ const HEALTH_OPTIONS = [
  *   canEdit?: boolean;
  *   isAdmin?: boolean;
  *   onClientChanged?: () => void;
- * }} props `canEdit` = kundeansvarlig kan redigeres inline; status/sundhed kræver også `isAdmin`.
+ * }} props Status/sundhed er afledt (ikke redigerbare). `isAdmin` beholdes for API-kompatibilitet.
  */
 export function ClientDetailHeader({
   client,
@@ -71,17 +71,33 @@ export function ClientDetailHeader({
   fallbackDomains,
   team = [],
   canEdit = false,
-  isAdmin = false,
   onClientChanged,
 }) {
-  const showChurn = client.status === "inactive" && client.terminatedAt;
   const canEditOwner = canEdit && team.length > 0;
-  const canEditAdmin = canEdit && isAdmin;
   /** @param {Record<string, unknown>} patch */
   const saveField = async (patch) => {
     await patchClient(client.id, patch);
     onClientChanged?.();
   };
+
+  const latestNps =
+    typeof client.latestNps === "number" ?
+      client.latestNps
+    : latestNpsFromHistory(client.npsHistory);
+
+  const healthScore = clientHealthScore({
+    indeks: client.indeks,
+    latestNps,
+    hoursThisMonth: client.hoursThisMonth,
+    hoursBudget: client.hoursBudget,
+    isGroup: client.isGroup,
+    brands: client.brands,
+  });
+  const healthTone = healthToneFromScore(healthScore);
+  const lifecycleStatus = deriveClientLifecycleStatus(client);
+  const terminatedAt = typeof client.terminatedAt === "string" ? client.terminatedAt : "";
+  const serviceEndsAt = typeof client.serviceEndsAt === "string" ? client.serviceEndsAt : "";
+  const showLifecycleDates = Boolean(terminatedAt || serviceEndsAt);
 
   return (
     <>
@@ -107,27 +123,24 @@ export function ClientDetailHeader({
         <span className="text-fg">{client.name}</span>
       </nav>
 
-      <StickyPageHeader className="flex flex-col gap-4 border-b border-border/70 pb-6 md:flex-row md:items-start md:justify-between">
+      <StickyPageHeader className="flex flex-col gap-3 border-b border-border/40 pb-5 md:flex-row md:items-start md:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <ClientLogo
             client={client}
             fallbackDomains={fallbackDomains}
-            className="sph-hide size-14 rounded-xl text-sm md:size-[60px] md:text-[15px]"
+            className="sph-hide size-12 rounded-xl text-sm md:size-14 md:text-[15px]"
           />
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">
-              {client.isGroup ? `Kundegruppe · ${client.groupSize} brands` : "Kunde"}
-            </p>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h1 className="font-sans text-[22px] font-semibold tracking-tight text-fg">
                 {client.name}
               </h1>
-              {client.cvr || client.cvrs?.length ? (
+              {client.cvr || client.cvrs?.length ?
                 <span className="font-sans text-[11px] tabular-nums text-fg-quiet">
                   CVR {client.cvr ?? client.cvrs.join(", ")}
                 </span>
-              ) : null}
-              {client.googleDriveUrl ? (
+              : null}
+              {client.googleDriveUrl ?
                 <a
                   href={client.googleDriveUrl}
                   target="_blank"
@@ -141,14 +154,15 @@ export function ClientDetailHeader({
                   <ExternalLinkIcon />
                   <span className="sr-only">Google Drive</span>
                 </a>
-              ) : null}
+              : null}
             </div>
-            <div className="sph-hide mt-1 max-w-prose font-sans text-[13px] leading-snug text-fg-muted">
-              {client.isGroup ? (client.brands ?? []).map((b) => b.name).join(" · ") : client.industry}
-              {owner || canEditOwner ? (
+            <div className="sph-hide mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] text-fg-muted">
+              <span className="max-w-prose truncate">
+                {client.isGroup ? (client.brands ?? []).map((b) => b.name).join(" · ") : client.industry}
+              </span>
+              {owner || canEditOwner ?
                 <>
-                  {" "}
-                  · Kundeansvarlig:{" "}
+                  <span className="text-fg-quiet">·</span>
                   <QuickEditPopover
                     title="Kundeansvarlig"
                     canEdit={canEditOwner}
@@ -158,7 +172,10 @@ export function ClientDetailHeader({
                         name: "ownerMemberKey",
                         label: "Teammedlem",
                         type: "select",
-                        options: [{ value: "", label: "— Ingen —" }, ...team.map((m) => ({ value: m.id, label: m.name }))],
+                        options: [
+                          { value: "", label: "— Ingen —" },
+                          ...team.map((m) => ({ value: m.id, label: m.name })),
+                        ],
                       },
                     ]}
                     initialValues={{ ownerMemberKey: client.owner ?? "" }}
@@ -167,78 +184,59 @@ export function ClientDetailHeader({
                   >
                     {owner ?
                       <span className="inline-flex items-center gap-1.5 px-0.5 text-fg">
-                        <CrmAvatar label={owner.avatar} src={owner.image} hue={owner.hue} className="size-5 text-[9px]" />
-                        <span>
-                          {owner.name}
-                          {owner.role ? <span className="text-fg-muted"> ({owner.role})</span> : null}
-                        </span>
+                        <CrmAvatar
+                          label={owner.avatar}
+                          src={owner.image}
+                          hue={owner.hue}
+                          className="size-5 text-[9px]"
+                        />
+                        <span>{owner.name}</span>
                       </span>
                     : <span className="px-1 text-agency-brand">+ Tildel</span>}
                   </QuickEditPopover>
                 </>
-              ) : null}
-              {" · "}
+              : null}
+              <span className="text-fg-quiet">·</span>
               <span className="text-[12px] tabular-nums text-fg-quiet">
-                Seneste aktivitet{" "}
                 <LastActivityValue activity={latestActivity} fallback={client.lastActivity} />
               </span>
             </div>
-            <div className="sph-hide mt-3 flex flex-wrap items-center gap-2">
-              <QuickEditPopover
-                title="Status"
-                canEdit={canEditAdmin}
-                fields={[{ name: "status", label: "Status", type: "select", options: STATUS_OPTIONS }]}
-                initialValues={{ status: client.status }}
-                onSubmit={(v) => saveField({ status: v.status })}
-              >
-                <StatusChip status={client.status} palette="agency" />
-              </QuickEditPopover>
-              <QuickEditPopover
-                title="Sundhed"
-                canEdit={canEditAdmin}
-                fields={[{ name: "health", label: "Sundhed", type: "select", options: HEALTH_OPTIONS }]}
-                initialValues={{ health: client.health }}
-                onSubmit={(v) => saveField({ health: v.health })}
-              >
-                <HealthChip health={client.health} palette="agency" />
-              </QuickEditPopover>
+
+            <div className="sph-hide mt-2.5 flex flex-wrap items-center gap-1.5">
+              <StatusChip status={lifecycleStatus} palette="agency" />
+              <HealthChip
+                health={healthTone}
+                palette="agency"
+                title={
+                  healthScore != null ? `Score ${healthScore}` : "Afventer NPS, Indeks eller tid"
+                }
+              />
               {group ?
                 <Link
                   href={group.href ?? clientGroupHref(group.cvr)}
-                  className="inline-flex items-center rounded-full border border-agency-brand-border bg-agency-brand-soft px-2.5 py-0.5 font-sans text-[11px] font-medium text-agency-brand hover:underline"
+                  className="inline-flex items-center rounded-full border border-border px-2.5 py-0.5 font-sans text-[11px] font-medium text-fg-muted hover:text-agency-brand"
                 >
-                  Del af kundegruppe: {group.name}
+                  {group.name}
                 </Link>
               : null}
             </div>
 
-            {showChurn ? (
-              <div className="sph-hide mt-3 space-y-2">
-                <p className="font-sans text-[12px] text-fg-muted">
-                  Opsagt{" "}
-                  <span className="tabular-nums text-fg">
-                    {formatIsoDateDa(client.terminatedAt)}
+            {showLifecycleDates ?
+              <div className="sph-hide mt-2 flex flex-wrap gap-1.5">
+                {terminatedAt ?
+                  <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 font-sans text-[11px] text-fg-muted">
+                    Opsagt
+                    <span className="tabular-nums text-fg">{formatIsoDateDa(terminatedAt)}</span>
                   </span>
-                </p>
-                {client.churnReason?.length ? (
-                  <div className="flex flex-wrap gap-1.5">
-                    {client.churnReason.map((reason) => (
-                      <span
-                        key={reason}
-                        className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-fg-muted"
-                      >
-                        {CHURN_REASON_LABELS[reason] ?? reason}
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-                {client.churnNote ? (
-                  <p className="max-w-prose font-sans text-[12px] leading-relaxed text-fg-quiet">
-                    {client.churnNote}
-                  </p>
-                ) : null}
+                : null}
+                {serviceEndsAt ?
+                  <span className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 font-sans text-[11px] text-fg-muted">
+                    Service slutter
+                    <span className="tabular-nums text-fg">{formatIsoDateDa(serviceEndsAt)}</span>
+                  </span>
+                : null}
               </div>
-            ) : null}
+            : null}
           </div>
         </div>
 

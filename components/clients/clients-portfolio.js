@@ -297,7 +297,6 @@ export function ClientsPortfolio() {
       <div className={cn("flex flex-col gap-[length:var(--ds-studio-stack)] transition-opacity", refreshing && "opacity-65")}>
         <ClientsDirectory
           variant="full"
-          showSummary
           clients={bundle.clients}
           team={bundle.team}
         />

@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 
 import { renderContractPdf } from "@/lib/contracts/contract-document-pdf";
 import { renderContractDocumentHtml } from "@/lib/contracts/contract-document-html";
+import { buildContractVars, withAgreementDetails } from "@/lib/contracts/contract-vars";
+import {
+  hasUnresolvedContractTokens,
+  renderContractTemplateText,
+} from "@/lib/email/contract-template-render";
 import Client from "@/lib/db/models/client";
 import Contract from "@/lib/db/models/contract";
 import { connectDb } from "@/lib/db/mongoose";
@@ -29,16 +34,58 @@ export async function GET(req, ctx) {
   const prospect = /** @type {Record<string, unknown> | undefined} */ (doc.prospect);
   let clientName = prospect?.name ? String(prospect.name) : "";
   let clientCvr = prospect?.cvr ? String(prospect.cvr) : "";
+  /** @type {{ name?: string } | null | undefined} */
+  let primaryContact = null;
   if (doc.clientId) {
-    const client = await Client.findById(doc.clientId).select("name cvr").lean();
+    const client = await Client.findById(doc.clientId).select("name cvr primaryContact").lean();
     if (client?.name) clientName = String(client.name);
     if (client?.cvr) clientCvr = String(client.cvr);
+    primaryContact = /** @type {{ name?: string } | null | undefined} */ (client?.primaryContact);
   }
 
-  const body =
+  let body =
     typeof doc.documentBodyMd === "string" && doc.documentBodyMd.trim() ?
       doc.documentBodyMd
     : "_Kontrakten har endnu ingen tekst._";
+
+  // Ældre drafts / skabelon-kopier kan stadig have {{tokens}} — løs dem til preview/PDF.
+  if (hasUnresolvedContractTokens(body)) {
+    const vars = buildContractVars({
+      clientName: clientName || "Kunden",
+      signerName:
+        typeof primaryContact?.name === "string" && primaryContact.name.trim() ?
+          primaryContact.name.trim()
+        : "Kunden",
+      contractLabel: doc.label ? String(doc.label) : "Aftale",
+      noticeDays: typeof doc.noticeDays === "number" ? doc.noticeDays : 90,
+      paymentTerms:
+        typeof doc.paymentTerms === "string" && doc.paymentTerms.trim() ?
+          doc.paymentTerms.trim()
+        : undefined,
+      cvr: clientCvr,
+      value: typeof doc.value === "number" ? doc.value : undefined,
+      currency: String(doc.currency ?? "DKK"),
+      serviceLines:
+        Array.isArray(doc.serviceLines) ?
+          doc.serviceLines.map((l) => ({
+            key: String(l?.key ?? ""),
+            name: String(l?.name ?? l?.key ?? ""),
+            amount: Number(l?.amount ?? 0),
+            billing: l?.billing ? String(l.billing) : undefined,
+            departmentKey: l?.departmentKey ? String(l.departmentKey) : undefined,
+          }))
+        : undefined,
+      type: String(doc.type ?? "retainer"),
+      startDate: doc.startDate,
+      renewalDate: doc.renewalDate,
+      endDate: doc.endDate,
+    });
+    body = renderContractTemplateText(withAgreementDetails(body, vars), {
+      ...vars,
+      signingUrl: "",
+      accessCode: "",
+    });
+  }
 
   const signature =
     doc.signedAt ?

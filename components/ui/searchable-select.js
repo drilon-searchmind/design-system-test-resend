@@ -17,6 +17,8 @@ const POPOVER_SUPPORTED =
  * @typedef {{ value: string; label: string; group?: string | null; disabled?: boolean }} SelectOption
  */
 
+/** Group names that start collapsed until the header is clicked (or search reveals them). */
+
 /** @param {unknown} raw @returns {SelectOption | null} */
 function asOption(raw) {
   if (!raw || typeof raw !== "object") return null;
@@ -120,8 +122,9 @@ function resolvePortalTarget(triggerEl) {
  *   emptyOptionLabel?: string;
  *   searchThreshold?: number;
  *   formatGroupLabel?: (name: string) => string;
+ *   collapsibleGroups?: string[];
  *   "aria-label"?: string;
- * }} props
+ * }} props `collapsibleGroups` = group names that start folded; click the header to expand.
  */
 export function SearchableSelect({
   options = [],
@@ -139,6 +142,7 @@ export function SearchableSelect({
   emptyOptionLabel = "—",
   searchThreshold = SEARCHABLE_SELECT_THRESHOLD,
   formatGroupLabel = (n) => n,
+  collapsibleGroups = [],
   "aria-label": ariaLabel,
 }) {
   const listId = useId();
@@ -150,6 +154,7 @@ export function SearchableSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlight, setHighlight] = useState(0);
+  const [expandedGroups, setExpandedGroups] = useState(/** @type {Set<string>} */ (() => new Set()));
   const [portalTarget, setPortalTarget] = useState(/** @type {HTMLElement | null} */ (null));
   const [menuStyle, setMenuStyle] = useState({
     top: 0,
@@ -170,6 +175,11 @@ export function SearchableSelect({
     return out;
   }, [options]);
 
+  const collapsibleSet = useMemo(
+    () => new Set((Array.isArray(collapsibleGroups) ? collapsibleGroups : []).map(String)),
+    [collapsibleGroups],
+  );
+
   const useSearch = safeOptions.length + (allowEmpty ? 1 : 0) > searchThreshold;
   const stringValue = value == null ? "" : String(value);
 
@@ -181,15 +191,57 @@ export function SearchableSelect({
   const filtered = useMemo(() => filterOptions(safeOptions, query), [safeOptions, query]);
   const rows = useMemo(() => buildRows(filtered), [filtered]);
 
+  const groupCounts = useMemo(() => {
+    /** @type {Map<string, number>} */
+    const map = new Map();
+    for (const opt of filtered) {
+      const g = opt.group?.trim();
+      if (!g) continue;
+      map.set(g, (map.get(g) ?? 0) + 1);
+    }
+    return map;
+  }, [filtered]);
+
+  // Keep the selected option's collapsible group open so the current value stays visible.
+  useEffect(() => {
+    const g = selected?.group?.trim();
+    if (!g || !collapsibleSet.has(g)) return;
+    setExpandedGroups((prev) => {
+      if (prev.has(g)) return prev;
+      const next = new Set(prev);
+      next.add(g);
+      return next;
+    });
+  }, [selected, collapsibleSet]);
+
+  const searching = Boolean(query.trim());
+
+  const visibleRows = useMemo(() => {
+    if (searching || collapsibleSet.size === 0) return rows;
+    /** @type {typeof rows} */
+    const out = [];
+    let hideOptions = false;
+    for (const row of rows) {
+      if (row.type === "group") {
+        hideOptions = collapsibleSet.has(row.name) && !expandedGroups.has(row.name);
+        out.push(row);
+        continue;
+      }
+      if (hideOptions) continue;
+      out.push(row);
+    }
+    return out;
+  }, [rows, searching, collapsibleSet, expandedGroups]);
+
   const flatOptions = useMemo(() => {
     /** @type {SelectOption[]} */
     const list = [];
     if (allowEmpty && !query.trim()) list.push({ value: "", label: emptyOptionLabel });
-    for (const row of rows) {
+    for (const row of visibleRows) {
       if (row.type === "option" && !row.option.disabled) list.push(row.option);
     }
     return list;
-  }, [allowEmpty, emptyOptionLabel, query, rows]);
+  }, [allowEmpty, emptyOptionLabel, query, visibleRows]);
 
   const useDialogPortal = !POPOVER_SUPPORTED && isHtmlDialog(portalTarget);
 
@@ -426,7 +478,7 @@ export function SearchableSelect({
         className="overflow-y-auto py-1"
         style={{ maxHeight: Math.max(80, menuStyle.maxHeight - 52) }}
       >
-        {flatOptions.length === 0 ?
+        {filtered.length === 0 ?
           <p className="px-3 py-2.5 font-sans text-[12px] text-fg-muted">{emptyLabel}</p>
         : null}
 
@@ -449,8 +501,43 @@ export function SearchableSelect({
           </button>
         : null}
 
-        {rows.map((row) => {
+        {visibleRows.map((row) => {
           if (row.type === "group") {
+            const isCollapsible = collapsibleSet.has(row.name);
+            const count = groupCounts.get(row.name) ?? 0;
+            const isExpanded = searching || expandedGroups.has(row.name);
+            if (isCollapsible) {
+              return (
+                <button
+                  key={`g-${row.name}`}
+                  type="button"
+                  aria-expanded={isExpanded}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 px-3 pb-1.5 pt-2",
+                    "font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-quiet",
+                    "hover:text-fg-muted",
+                  )}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setExpandedGroups((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(row.name)) next.delete(row.name);
+                      else next.add(row.name);
+                      return next;
+                    });
+                  }}
+                >
+                  <span>
+                    {formatGroupLabel(row.name)}
+                    {count > 0 ? ` · ${count}` : ""}
+                  </span>
+                  <PulseIconChevronDown
+                    size={10}
+                    className={cn("shrink-0 transition-transform", isExpanded && "rotate-180")}
+                  />
+                </button>
+              );
+            }
             return (
               <div
                 key={`g-${row.name}`}

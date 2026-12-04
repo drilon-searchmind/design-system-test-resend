@@ -17,6 +17,8 @@ import {
 } from "@/lib/contracts/contract-roles";
 import { renderContractDocumentHtml } from "@/lib/contracts/contract-document-html";
 import {
+  isCustomOneOffKey,
+  newCustomOneOffKey,
   SERVICE_BILLING_OPTIONS,
   summarizeServiceLines,
 } from "@/lib/contracts/contract-services";
@@ -28,6 +30,7 @@ import {
   buildContractVars,
   withAgreementDetails,
 } from "@/lib/contracts/contract-vars";
+import { contractSigningTextToHtml } from "@/lib/email/contract-signing-link";
 import { renderContractTemplateText } from "@/lib/email/contract-template-render";
 import { cn } from "@/lib/utils";
 
@@ -168,6 +171,10 @@ export function ContractsSendModal({
   const [label, setLabel] = useState("");
   const [type, setType] = useState("retainer");
   const [services, setServices] = useState(/** @type {string[]} */ ([]));
+  /** Ad-hoc engangs der ikke findes i kataloget (navn + beløb). */
+  const [customOneOffs, setCustomOneOffs] = useState(
+    /** @type {Array<{ key: string; name: string; departmentKey: string }>} */ ([]),
+  );
   const [value, setValue] = useState("");
   const [currency, setCurrency] = useState("DKK");
   const [startDate, setStartDate] = useState("");
@@ -251,10 +258,19 @@ export function ContractsSendModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [busy, onClose, open]);
 
-  const catalogueByKey = useMemo(
-    () => new Map(catalogue.map((s) => [s.key, s])),
-    [catalogue],
-  );
+  const catalogueByKey = useMemo(() => {
+    /** @type {Map<string, import('@/lib/contracts/contract-services').ContractServiceOption>} */
+    const map = new Map(catalogue.map((s) => [s.key, s]));
+    for (const c of customOneOffs) {
+      map.set(c.key, {
+        key: c.key,
+        name: c.name.trim() || "Custom engangs",
+        billing: "one_off",
+        ...(c.departmentKey ? { departmentKey: c.departmentKey } : {}),
+      });
+    }
+    return map;
+  }, [catalogue, customOneOffs]);
 
   const catalogueGroups = useMemo(
     () =>
@@ -270,6 +286,14 @@ export function ContractsSendModal({
     (key) => {
       if (services.includes(key)) {
         setServices((cur) => cur.filter((k) => k !== key));
+        if (isCustomOneOffKey(key)) {
+          setCustomOneOffs((cur) => cur.filter((c) => c.key !== key));
+          setAmounts((cur) => {
+            const next = { ...cur };
+            delete next[key];
+            return next;
+          });
+        }
         return;
       }
       setServices((cur) => (cur.includes(key) ? cur : [...cur, key]));
@@ -283,23 +307,31 @@ export function ContractsSendModal({
     [catalogueByKey, services],
   );
 
+  const addCustomOneOff = useCallback(() => {
+    const key = newCustomOneOffKey();
+    setCustomOneOffs((cur) => [...cur, { key, name: "", departmentKey: "" }]);
+    setServices((cur) => (cur.includes(key) ? cur : [...cur, key]));
+  }, []);
+
   /** Linjer med beløb; løbende aftaler: kun kr/md-linjer indgår i den månedlige værdi. */
   const lines = useMemo(
     () =>
       services.flatMap((key) => {
         const s = catalogueByKey.get(key);
         if (!s) return [];
+        const custom = customOneOffs.find((c) => c.key === key);
         return [
           {
             key,
-            name: s.name,
+            name: custom ? custom.name.trim() || "Custom engangs" : s.name,
             billing: s.billing,
-            departmentKey: s.departmentKey,
+            departmentKey: custom?.departmentKey || s.departmentKey,
             amount: parseAmount(amounts[key] ?? "") ?? 0,
+            custom: Boolean(custom),
           },
         ];
       }),
-    [services, amounts, catalogueByKey],
+    [services, amounts, catalogueByKey, customOneOffs],
   );
   const summary = useMemo(() => summarizeServiceLines(lines, type), [lines, type]);
   const recurring = summary.recurring;
@@ -341,9 +373,19 @@ export function ContractsSendModal({
       withAgreementDetails(t.documentBodyMd, vars),
       vars,
     );
+    const emailText = renderContractTemplateText(t.emailBodyMd, emailVars);
     return {
       subject: renderContractTemplateText(t.subject, emailVars),
-      email: renderContractTemplateText(t.emailBodyMd, emailVars),
+      email: emailText,
+      /** Samme branded HTML som Postmark sender til kunden. */
+      emailHtml: contractSigningTextToHtml(emailText, {
+        signingUrl: emailVars.signingUrl,
+        accessCode: emailVars.accessCode,
+        clientName: previewClientName,
+        contractLabel: label.trim() || t.name,
+        senderName: "Searchmind",
+        expiresLabel: "30 dage",
+      }),
       html: renderContractDocumentHtml({
         title: label.trim() || t.name,
         clientName: previewClientName,
@@ -432,7 +474,17 @@ export function ContractsSendModal({
           servicesActive: lines.flatMap((l) =>
             l.billing !== "one_off" && l.departmentKey ? [l.departmentKey] : [],
           ),
-          serviceLines: lines.map((l) => ({ key: l.key, amount: l.amount })),
+          serviceLines: lines.map((l) =>
+            l.custom || isCustomOneOffKey(l.key)
+              ? {
+                  key: l.key,
+                  amount: l.amount,
+                  name: l.name,
+                  billing: "one_off",
+                  ...(l.departmentKey ? { departmentKey: l.departmentKey } : {}),
+                }
+              : { key: l.key, amount: l.amount },
+          ),
           value: hasLines ? total : parseAmount(value),
           currency,
           startDate: startDate || undefined,
@@ -796,7 +848,9 @@ export function ContractsSendModal({
                   Services
                 </span>
                 {catalogueGroups.length === 0 ? (
-                  <Note>Ingen services i kataloget endnu.</Note>
+                  <Note>
+                    Ingen services i kataloget endnu. Du kan stadig tilføje en custom engangs nedenfor.
+                  </Note>
                 ) : (
                   catalogueGroups.map((g) => (
                     <div key={g.billing} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
@@ -831,6 +885,22 @@ export function ContractsSendModal({
                   ))
                 )}
 
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={addCustomOneOff}
+                    className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-border px-3 font-sans text-[12px] text-fg-muted transition-colors hover:border-agency-brand-border hover:bg-agency-brand-soft hover:text-agency-brand"
+                  >
+                    <span aria-hidden className="text-[11px] leading-none">
+                      +
+                    </span>
+                    Custom engangs
+                  </button>
+                  <span className="font-sans text-[11px] text-fg-quiet">
+                    Valgfrit navn — fx landingpage, setup, rådgivning
+                  </span>
+                </div>
+
                 {hasLines ? (
                   <div className="overflow-hidden rounded-xl border border-border">
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-border-soft bg-surface-muted px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-fg-soft">
@@ -854,7 +924,22 @@ export function ContractsSendModal({
                                 <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
                               </svg>
                             </button>
-                            <span className="truncate font-sans text-[13px] text-fg">{l.name}</span>
+                            {l.custom ? (
+                              <input
+                                value={customOneOffs.find((c) => c.key === l.key)?.name ?? ""}
+                                onChange={(e) => {
+                                  const name = e.target.value;
+                                  setCustomOneOffs((cur) =>
+                                    cur.map((c) => (c.key === l.key ? { ...c, name } : c)),
+                                  );
+                                }}
+                                placeholder="Beskriv engangs…"
+                                aria-label="Navn på custom engangs"
+                                className={cn(INPUT_CLASS, "h-8 min-w-0 flex-1")}
+                              />
+                            ) : (
+                              <span className="truncate font-sans text-[13px] text-fg">{l.name}</span>
+                            )}
                             {l.billing !== "monthly" || !recurring ? (
                               <span className="shrink-0 rounded-full border border-border-soft px-1.5 py-px text-[10px] text-fg-muted">
                                 {BILLING_GROUP_LABEL[l.billing]}
@@ -1049,8 +1134,8 @@ export function ContractsSendModal({
                   </p>
                 </div>
               ) : previewTab === "email" ? (
-                <article className="overflow-hidden rounded-xl border border-border bg-canvas">
-                  <dl className="grid grid-cols-[56px_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-b border-border-soft px-4 py-3 font-sans text-[12px]">
+                <article className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-canvas">
+                  <dl className="grid shrink-0 grid-cols-[56px_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-b border-border-soft px-4 py-3 font-sans text-[12px]">
                     <dt className="text-fg-quiet">Til</dt>
                     <dd className="truncate text-fg-muted">
                       {contactEmail.trim() ||
@@ -1059,9 +1144,12 @@ export function ContractsSendModal({
                     <dt className="text-fg-quiet">Emne</dt>
                     <dd className="font-semibold text-fg">{preview.subject}</dd>
                   </dl>
-                  <pre className="whitespace-pre-wrap break-words px-4 py-4 font-sans text-[13px] leading-relaxed text-fg">
-                    {preview.email}
-                  </pre>
+                  <iframe
+                    title="E-mail preview"
+                    srcDoc={preview.emailHtml}
+                    sandbox=""
+                    className="min-h-[52dvh] w-full flex-1 bg-[#eef0f4]"
+                  />
                 </article>
               ) : (
                 <iframe

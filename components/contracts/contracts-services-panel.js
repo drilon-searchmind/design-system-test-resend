@@ -218,9 +218,9 @@ export function ContractsServicesPanel({ departments = [], onMutate }) {
           </h2>
           <p className="mt-1 max-w-2xl font-sans text-[11px] text-fg-muted">
             Servicelinjerne der kan vælges, når en kontrakt sendes. Løbende linjer lægges på kundens
-            servicebudget for afdelingen; engangslinjer registreres som engangsopsalg (web-afdelingen
-            også som engangs-web); årlige linjer lægges på kundens serviceaftale og tæller som 1/12
-            pr. måned i kontrakternes MRR.
+            servicebudget for afdelingen; engangslinjer (fx web, SEO-setup, custom) registreres som
+            engangssalg i underskriftsmåneden; årlige linjer lægges på kundens serviceaftale og
+            tæller som 1/12 pr. måned i kontrakternes MRR.
           </p>
         </div>
         <span className="self-start rounded-md border border-border bg-surface-muted px-2 py-1 text-[10px] font-medium uppercase tracking-wide text-fg-muted">
@@ -236,7 +236,7 @@ export function ContractsServicesPanel({ departments = [], onMutate }) {
 
       {dataSource === "demo" ? (
         <p className="px-4 py-6 font-sans text-[12px] text-fg-muted">
-          Servicekataloget kræver database-kilde. Demo bruger standardlisten (afdelinger + Web engangs).
+          Servicekataloget kræver database-kilde. Demo bruger standardlisten (afdelinger + Engangssalg).
         </p>
       ) : loading && !rows.length ? (
         <p className="px-4 py-6 font-sans text-[12px] text-fg-muted">Indlæser services…</p>
@@ -245,8 +245,8 @@ export function ContractsServicesPanel({ departments = [], onMutate }) {
           {isFallback ? (
             <div className="flex flex-col gap-2 border-b border-border-soft bg-agency-brand-soft/40 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="font-sans text-[12px] leading-relaxed text-fg-muted">
-                Kataloget er tomt, så standardlisten (en løbende linje pr. afdeling + Web engangs) bruges.
-                Gem den som katalog for at kunne redigere den.
+                Kataloget er tomt, så standardlisten (en løbende linje pr. afdeling + Engangssalg) bruges.
+                Gem den som katalog for at kunne redigere den — eller tilføj egne engangs-services herunder.
               </p>
               <button
                 type="button"
@@ -302,7 +302,7 @@ export function ContractsServicesPanel({ departments = [], onMutate }) {
                   <input
                     value={draft.name}
                     onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-                    placeholder="Ny service, fx Hosting"
+                    placeholder="Fx Hosting eller SEO-setup"
                     aria-label="Navn på ny service"
                     className={CELL_INPUT}
                   />

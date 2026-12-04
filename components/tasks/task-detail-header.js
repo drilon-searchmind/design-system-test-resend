@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
  *     status: 'todo' | 'doing' | 'review' | 'done' | 'blocked' | 'cancelled';
  *     priority: 'high' | 'medium' | 'low';
  *     dept: string;
+ *     clientId?: string;
  *     clientName: string;
  *     clientLogo: string;
  *     clientHue: number;
@@ -47,6 +48,10 @@ export function TaskDetailHeader({
 }) {
   const isSubTask = task.isSubTask === true && Boolean(String(task.parentTaskId ?? "").trim());
   const subtitleTrimmed = subtitle.trim();
+  const clientSlug = String(task.clientId ?? "").trim();
+  const clientHref = clientSlug
+    ? `${routes.clients}/${encodeURIComponent(clientSlug)}?tab=overblik`
+    : "";
 
   return (
     <>
@@ -65,8 +70,6 @@ export function TaskDetailHeader({
           </Link>
           <span className="mx-2 text-fg-quiet">/</span>
           <span className="truncate text-fg">{task.title}</span>
-          <span className="mx-2 text-fg-quiet">/</span>
-          <span className="text-[11px] text-fg-muted">{task.id}</span>
         </nav>
       }
 
@@ -97,7 +100,14 @@ export function TaskDetailHeader({
               onSave={onTitleSave}
             />
             <p className="mt-1 max-w-prose font-sans text-[13px] leading-snug text-fg-muted">
-              {task.clientName}
+              {clientHref && task.clientName ?
+                <Link
+                  href={clientHref}
+                  className="text-fg-muted transition-colors hover:text-agency-brand hover:underline"
+                >
+                  {task.clientName}
+                </Link>
+              : (task.clientName || null)}
               {subtitleTrimmed ?
                 <>
                   <br />

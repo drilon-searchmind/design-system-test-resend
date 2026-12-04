@@ -10,7 +10,7 @@ const MAP_AGENCY = {
 };
 
 const LABEL = {
-  todo: "Afventer",
+  todo: "Todo",
   doing: "Igangsat",
   review: "Review",
   done: "Færdig",
