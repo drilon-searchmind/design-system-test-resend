@@ -8,5 +8,5 @@ export const site = {
   /** Full branded string for footer & hero */
   branding: "Searchmind 1337 OS",
   description:
-    "1337 OS is Searchmind's operating system for the agency — clients, work, time, contracts and knowledge in one place.",
+    "Searchmind 1337 OS — agency operating system for clients, Pulse, tasks, time, contracts, Brand Core and knowledge in one signed-in workspace.",
 };
