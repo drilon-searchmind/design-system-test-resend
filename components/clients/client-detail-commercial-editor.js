@@ -1,12 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-
 import { CalcExplainPopover } from "@/components/crm/calc-explain-popover";
-import { useDataSource } from "@/components/crm/use-data-source";
-import { routes } from "@/config/routes";
-import { databaseApiQuery } from "@/lib/crm/database-api-query";
 import { formatCurrency, formatIsoDateDa } from "@/lib/crm/format-da";
 
 const FIELD_LABELS = {
@@ -16,7 +10,7 @@ const FIELD_LABELS = {
 };
 
 /**
- * Visning af aftalebeløb. MRR/ændringer sker via «Kontraktændring» (kontraktudkast i DB).
+ * Visning af aftalebeløb. MRR/ændringer sker via «Kontraktændring» i headeren.
  *
  * @param {{
  *   client: Record<string, any>;
@@ -26,11 +20,6 @@ const FIELD_LABELS = {
  * }} props
  */
 export function ClientDetailCommercialEditor({ client, commercialLog = [], canEdit = false }) {
-  const router = useRouter();
-  const dataSource = useDataSource();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(/** @type {string | null} */ (null));
-
   const currency = client.currency ?? "DKK";
   const baseRetainer = client.retainerBase ?? client.retainer ?? 0;
   const contractRetainer = client.retainerFromContracts ?? 0;
@@ -38,65 +27,25 @@ export function ClientDetailCommercialEditor({ client, commercialLog = [], canEd
   const serviceYear = client.serviceAgreementAnnual ?? 0;
   const totalMrr = client.retainer ?? 0;
 
-  const startChange = async () => {
-    if (dataSource === "demo") {
-      router.push(
-        `${routes.contracts}?new=1&client=${encodeURIComponent(client.id)}&intent=change`,
-      );
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const qs = databaseApiQuery();
-      const res = await fetch(`/api/contracts/change-draft?${qs}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          clientSlug: client.id,
-          clientId: client.mongoId || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Kunne ikke oprette udkast");
-      const id = data.contractKey || data.contractId;
-      router.push(`${routes.contracts}/${encodeURIComponent(id)}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Fejl");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="tally-panel p-4 md:p-[var(--ds-studio-pad-main)]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Aftalebeløb</h2>
-        {canEdit && !client.isGroup ?
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void startChange()}
-            className="inline-flex h-8 items-center rounded-lg border border-agency-brand-border bg-agency-brand-soft px-3 font-sans text-[12px] font-semibold text-agency-brand disabled:opacity-50"
-          >
-            {busy ? "Opretter…" : "Kontraktændring"}
-          </button>
-        : !canEdit ?
+        {!canEdit ?
           <span
             className="font-sans text-[11px] text-fg-quiet"
             title="MRR ændres kun via accepteret kontrakt."
           >
             Ændringer via kontrakt
           </span>
-        : null}
+        : (
+          <span className="font-sans text-[11px] text-fg-quiet">Via Kontraktændring i toppen</span>
+        )}
       </div>
 
       <p className="mt-2 font-sans text-[12px] text-fg-quiet">
-        MRR, upsell og downsell ændres kun via accepteret kontrakt. Knappen opretter et kontraktudkast i databasen klar til afsendelse.
+        MRR, upsell og downsell ændres kun via accepteret kontrakt.
       </p>
-      {error ?
-        <p className="mt-2 font-sans text-[12px] text-agency-bad">{error}</p>
-      : null}
 
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div className="rounded-xl border border-border bg-surface-muted/30 p-4">

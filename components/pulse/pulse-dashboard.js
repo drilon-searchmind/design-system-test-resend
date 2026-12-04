@@ -13,7 +13,6 @@ import { PulseClientRanking } from "@/components/pulse/pulse-client-ranking";
 import { ReportPeriodPicker } from "@/components/crm/report-period-picker";
 import { PulsePageHeader } from "@/components/pulse/pulse-page-header";
 import { PulsePeriodProvider } from "@/components/pulse/pulse-period-context";
-import { PulseLatestArticlesCard } from "@/components/pulse/pulse-latest-articles-card";
 import { PulseProfitabilityChart } from "@/components/pulse/pulse-profitability-chart";
 import { PulseUpsellLeaderboard } from "@/components/pulse/pulse-upsell-leaderboard";
 import { PulseSmartAlertsCard } from "@/components/pulse/pulse-smart-alerts-card";
@@ -249,14 +248,12 @@ export function PulseDashboard() {
             </KpiTrendHover>
           </section>
 
-          <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start">
             <PulseProfitabilityChart />
-            <PulseLatestArticlesCard />
-          </div>
-
-          <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-2">
-            <PulseClientRanking kind="healthy" />
-            <PulseClientRanking kind="unhealthy" />
+            <div className="flex min-w-0 flex-col gap-[length:var(--ds-studio-stack)]">
+              <PulseClientRanking kind="healthy" />
+              <PulseClientRanking kind="unhealthy" />
+            </div>
           </div>
 
           <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-2">

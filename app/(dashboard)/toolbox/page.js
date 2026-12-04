@@ -12,7 +12,14 @@ export default async function ToolboxPage() {
   const { tools } = await listToolboxTools({ includeAdminOnly: isAdmin });
 
   return (
-    <WorkspacePlaceholder title="Toolbox" description="Alle bureauets interne værktøjer samlet ét sted.">
+    <WorkspacePlaceholder
+      title="Toolbox"
+      description={
+        isAdmin ?
+          "Alle bureauets interne værktøjer samlet ét sted. Kun admins kan tilføje og redigere."
+        : "Alle bureauets interne værktøjer samlet ét sted. Kun admins kan tilføje og redigere værktøjer."
+      }
+    >
       <ToolboxHub tools={tools} isAdmin={isAdmin} />
     </WorkspacePlaceholder>
   );

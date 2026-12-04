@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { ClientGroupRename } from "@/components/clients/client-group-rename";
+import { ClientDetailContractChangeButton } from "@/components/clients/client-detail-contract-change-button";
 import { ClientDetailEditActions } from "@/components/clients/client-detail-edit-actions";
 import { ClientDetailEditForm } from "@/components/clients/client-detail-edit-form";
 import {
@@ -270,9 +271,12 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
                 }
               : null
           }
+          alerts={SMART_ALERTS.filter((a) => a.client === demoClient.id || !a.client)}
           trailing={
             <div className="flex flex-col items-end gap-1">
-              <ReportPeriodPicker selection={selection} onSelectionChange={setSelection} />
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <ReportPeriodPicker selection={selection} onSelectionChange={setSelection} />
+              </div>
               <span className="sph-hide hidden text-right font-sans text-[10px] text-fg-quiet sm:inline">
                 Reference: {subtitle}
               </span>
@@ -403,10 +407,21 @@ export function ClientDetailShell({ clientSlug, groupCvr }) {
                 }
               : null
           }
+          alerts={
+            isGroupPage && Array.isArray(c.brands) ?
+              (Array.isArray(remote.alerts) ? remote.alerts : [])
+                .filter((a) => a.client && c.brands.some((b) => b.id === a.client))
+                .map((a) => ({ ...a, client: c.id }))
+            : Array.isArray(remote.alerts) ? remote.alerts
+            : []
+          }
           trailing={
             <div className="flex flex-col items-end gap-2">
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {editActions}
+                {!editing && isAdmin && !isGroupPage ?
+                  <ClientDetailContractChangeButton client={c} />
+                : null}
                 {!editing ? (
                   <ReportPeriodPicker selection={selection} onSelectionChange={setSelection} />
                 ) : null}

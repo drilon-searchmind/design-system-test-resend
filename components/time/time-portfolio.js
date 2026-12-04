@@ -12,7 +12,6 @@ import {
   TIME_MEMBER_FILTER_ME,
   TimePageHeader,
 } from "@/components/time/time-page-header";
-import { TimeQuickLogPanel } from "@/components/time/time-quick-log-panel";
 import { TimeSummaryStrip } from "@/components/time/time-summary-strip";
 import { TimeMonthCalendar } from "@/components/time/time-month-calendar";
 import { useDataSource } from "@/components/crm/use-data-source";
@@ -474,30 +473,20 @@ export function TimePortfolio() {
           periodCompareLabel={compareLabelDa}
         />
 
-        <div className="grid gap-[length:var(--ds-studio-stack)] lg:grid-cols-[minmax(0,1.42fr)_minmax(280px,1fr)] lg:items-start">
-          <div className="flex min-w-0 flex-col gap-[length:var(--ds-studio-stack)]">
-            <TimeMonthCalendar
-              cells={calendarCells}
-              dailyTargetMinutes={dailyTarget}
-              periodCaption={calendarCaption || `Kalender`}
-              periodSubtitle={subtitleForUi}
-              selectedDayIso={stampListDayIso}
-              onSelectDay={(iso) => setPickedDayIso(iso.trim().slice(0, 10))}
-            />
-            <TimeEntriesDirectory
-              entriesToday={stampListEntries}
-              todayTotalCount={stampListEntries.length}
-              stampsHeading={stampsHeading}
-              showMember={viewingOthers}
-            />
-          </div>
-          <TimeQuickLogPanel
-            dataSource={dataSource}
-            departments={deptArr}
-            clientsPicklist={clientsPick}
-            tasksPicklist={tasksPick}
-            defaultDepartmentKey={defaultDepartmentKey}
-            onCreated={load}
+        <div className="flex min-w-0 flex-col gap-[length:var(--ds-studio-stack)]">
+          <TimeMonthCalendar
+            cells={calendarCells}
+            dailyTargetMinutes={dailyTarget}
+            periodCaption={calendarCaption || `Kalender`}
+            periodSubtitle={subtitleForUi}
+            selectedDayIso={stampListDayIso}
+            onSelectDay={(iso) => setPickedDayIso(iso.trim().slice(0, 10))}
+          />
+          <TimeEntriesDirectory
+            entriesToday={stampListEntries}
+            todayTotalCount={stampListEntries.length}
+            stampsHeading={stampsHeading}
+            showMember={viewingOthers}
           />
         </div>
       </div>

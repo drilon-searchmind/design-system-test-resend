@@ -5,6 +5,7 @@ import { PulseIconTrendUp } from "@/components/pulse/pulse-icons";
 import { PulseUtilBar } from "@/components/pulse/pulse-util-bar";
 import { routes } from "@/config/routes";
 import { agencyDeptColor } from "@/lib/crm/dept-tokens";
+import { deptDisplayName } from "@/lib/crm/dept-keys";
 import { CrmHoverPopover } from "@/components/crm/crm-hover-popover";
 import { DEFAULT_AGENCY_SETTINGS } from "@/lib/crm/agency-settings";
 import { computeDeptProfitability } from "@/lib/crm/dept-profitability";
@@ -56,7 +57,9 @@ export function PulseProfitabilityChart() {
                     className="size-2.5 shrink-0 rounded-sm ring-1 ring-border"
                     style={{ backgroundColor: deptColor }}
                   />
-                  <span className="font-sans text-[12.5px] font-medium text-fg">{d?.name ?? r.dept}</span>
+                  <span className="font-sans text-[12.5px] font-medium text-fg">
+                    {deptDisplayName(r.dept, d?.name)}
+                  </span>
                 </div>
 
                 <div className="flex min-w-0 items-center gap-2">
@@ -151,7 +154,11 @@ export function PulseProfitabilityChart() {
           <span className="text-fg-muted">
             {overDept ? (
               <>
-                {DEPARTMENTS.find((x) => x.id === overDept.dept)?.name ?? overDept.dept} ligger på{" "}
+                {deptDisplayName(
+                  overDept.dept,
+                  DEPARTMENTS.find((x) => x.id === overDept.dept)?.name,
+                )}{" "}
+                ligger på{" "}
                 {formatPercent(overDept.ratio ?? 0)} —{" "}
               </>
             ) : (

@@ -3,6 +3,7 @@
 import { StickyPageHeader } from "@/components/crm/sticky-page-header";
 import Link from "next/link";
 
+import { ClientDetailAlertLamp } from "@/components/clients/client-detail-alert-lamp";
 import { ClientLogo } from "@/components/clients/client-logo";
 import { LastActivityValue } from "@/components/clients/client-metric-cells";
 import { patchClient, QuickEditPopover } from "@/components/clients/client-quick-edit";
@@ -60,6 +61,14 @@ function ExternalLinkIcon({ className }) {
  *   canEdit?: boolean;
  *   isAdmin?: boolean;
  *   onClientChanged?: () => void;
+ *   alerts?: Array<{
+ *     id: string;
+ *     severity?: string;
+ *     title: string;
+ *     body?: string;
+ *     age?: string;
+ *     client?: string | null;
+ *   }>;
  * }} props Status/sundhed er afledt (ikke redigerbare). `isAdmin` beholdes for API-kompatibilitet.
  */
 export function ClientDetailHeader({
@@ -72,6 +81,7 @@ export function ClientDetailHeader({
   team = [],
   canEdit = false,
   onClientChanged,
+  alerts = [],
 }) {
   const canEditOwner = canEdit && team.length > 0;
   /** @param {Record<string, unknown>} patch */
@@ -240,7 +250,10 @@ export function ClientDetailHeader({
           </div>
         </div>
 
-        {trailing ? <div className="flex flex-wrap items-start justify-end gap-2">{trailing}</div> : null}
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          <ClientDetailAlertLamp clientId={client.id} alerts={alerts} />
+          {trailing}
+        </div>
       </StickyPageHeader>
     </>
   );

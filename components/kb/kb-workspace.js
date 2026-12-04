@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { KbDirectory } from "@/components/kb/kb-directory";
 import { KbPageHeader } from "@/components/kb/kb-page-header";
+import { KbSectionCards } from "@/components/kb/kb-section-cards";
 import { routes, kbArticleHref } from "@/config/routes";
 import { getKnowledgeSectionById } from "@/lib/crm/knowledge-data";
 import { kbArticleSummary } from "@/lib/crm/knowledge-utils";
@@ -33,6 +34,10 @@ export function KbWorkspace({ bundle, initialSectionId, initialAuthorId }) {
   return (
     <div className="flex flex-col gap-[length:var(--ds-studio-stack)]">
       <KbPageHeader stats={bundle.stats} />
+
+      {hasArticles ?
+        <KbSectionCards articles={bundle.articles} activeSectionId={initialSectionId} />
+      : null}
 
       {!hasArticles ?
         <section className="tally-panel flex flex-col items-center gap-3 p-8 text-center">

@@ -7,17 +7,14 @@ import { ClientDetailAdminServiceBilling } from "@/components/clients/client-det
 import { ClientDetailUpsellsCard } from "@/components/clients/client-detail-upsells-card";
 import { ClientDetailBrandsPanel } from "@/components/clients/client-detail-brands-panel";
 import { ClientDetailKundeinfoPanel } from "@/components/clients/client-detail-kundeinfo-panel";
-import { ClientDetailAlertsCard } from "@/components/clients/client-detail-alerts-card";
 import { ClientDetailCommercialEditor } from "@/components/clients/client-detail-commercial-editor";
 import { ClientDetailCommercialCard } from "@/components/clients/client-detail-commercial-card";
 import { ClientDetailContractCard } from "@/components/clients/client-detail-contract-card";
 import { ClientDetailContactsCard } from "@/components/clients/client-detail-contacts-card";
 import { ClientDetailDeliveryCard } from "@/components/clients/client-detail-delivery-card";
-import { ClientDetailInsightsCard } from "@/components/clients/client-detail-insights-card";
 import { ClientDetailKpiStrip } from "@/components/clients/client-detail-kpi-strip";
 import { ClientDetailMetaCard } from "@/components/clients/client-detail-meta-card";
 import { ClientDetailNotesCard } from "@/components/clients/client-detail-notes-card";
-import { ClientDetailNpsCard } from "@/components/clients/client-detail-nps-card";
 import { ClientDetailRetainerTrendCard } from "@/components/clients/client-detail-retainer-trend-card";
 import { ClientDetailServiceChecklist } from "@/components/clients/client-detail-service-checklist";
 import { ClientDetailTasksCard } from "@/components/clients/client-detail-tasks-card";
@@ -117,7 +114,7 @@ export function ClientDetailTabbedBody({
   contract,
   contractDetailHref,
   retainerHistory,
-  alerts,
+  alerts: _alerts = [],
   notes,
   notesTeamMembers,
   team,
@@ -143,16 +140,6 @@ export function ClientDetailTabbedBody({
   const tabDefs = isGroup ?
       [CLIENT_DETAIL_TAB_DEFS[0], CLIENT_DETAIL_TAB_DEFS[1], BRANDS_TAB_DEF, ...CLIENT_DETAIL_TAB_DEFS.slice(2)]
     : CLIENT_DETAIL_TAB_DEFS;
-  // Alerts ligger pr. brand — vis dem under kundegruppens id.
-  const visibleAlerts =
-    isGroup ?
-      (() => {
-        const brandIds = new Set((client.brands ?? []).map((b) => b.id));
-        return alerts
-          .filter((a) => a.client && brandIds.has(a.client))
-          .map((a) => ({ ...a, client: client.id }));
-      })()
-    : alerts;
   const stack = "flex flex-col gap-[length:var(--ds-studio-stack)]";
   const roster = team ?? notesTeamMembers;
   const openTaskCount = tasks.filter((t) => t.status !== "done").length;
@@ -205,38 +192,6 @@ export function ClientDetailTabbedBody({
                   onSaved={onClientChanged}
                 />
               </div>
-              {!isGroup ?
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)] lg:items-start">
-                  <ClientDetailActivityStream
-                    activityFeed={activityFeed}
-                    notes={notes}
-                    latestActivity={latestActivity}
-                    lastContactedAt={client.lastContactedAt}
-                    clientSlug={client.id}
-                  />
-                  <ClientDetailNotesCard
-                    notes={notes}
-                    teamMembers={notesTeamMembers}
-                    clientSlug={client.id}
-                    canCreate={canEditClient}
-                    disabledHint={notesDisabledHint}
-                    onCreated={onClientChanged}
-                    showAllHref={undefined}
-                    variant="compact"
-                  />
-                </div>
-              : (
-                <ClientDetailNotesCard
-                  notes={notes}
-                  teamMembers={notesTeamMembers}
-                  clientSlug={client.id}
-                  canCreate={canEditClient}
-                  disabledHint={notesDisabledHint}
-                  onCreated={onClientChanged}
-                  showAllHref={null}
-                  variant="compact"
-                />
-              )}
             </section>
 
             <OverviewSection id="client-section-om-kunden" title="Om kunden">
@@ -267,6 +222,41 @@ export function ClientDetailTabbedBody({
                 <ClientDetailContractCard contract={contract} isGroup={isGroup} />
               </div>
             </OverviewSection>
+
+            {!isGroup ?
+              <section id="client-section-aktivitet" aria-label="Aktivitet og noter" className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)] lg:items-start">
+                <ClientDetailActivityStream
+                  activityFeed={activityFeed}
+                  notes={notes}
+                  latestActivity={latestActivity}
+                  lastContactedAt={client.lastContactedAt}
+                  clientSlug={client.id}
+                />
+                <ClientDetailNotesCard
+                  notes={notes}
+                  teamMembers={notesTeamMembers}
+                  clientSlug={client.id}
+                  canCreate={canEditClient}
+                  disabledHint={notesDisabledHint}
+                  onCreated={onClientChanged}
+                  showAllHref={undefined}
+                  variant="compact"
+                />
+              </section>
+            : (
+              <section id="client-section-aktivitet" aria-label="Noter">
+                <ClientDetailNotesCard
+                  notes={notes}
+                  teamMembers={notesTeamMembers}
+                  clientSlug={client.id}
+                  canCreate={canEditClient}
+                  disabledHint={notesDisabledHint}
+                  onCreated={onClientChanged}
+                  showAllHref={null}
+                  variant="compact"
+                />
+              </section>
+            )}
 
             <OverviewSection id="client-section-okonomi" title="Økonomi">
               <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
@@ -299,14 +289,6 @@ export function ClientDetailTabbedBody({
                   currency={client.currency}
                   history={retainerHistory}
                 />
-              </div>
-            </OverviewSection>
-
-            <OverviewSection id="client-section-kvalitet" title="NPS">
-              <div className="grid gap-4 lg:grid-cols-3 lg:items-start">
-                <ClientDetailNpsCard client={client} />
-                <ClientDetailInsightsCard client={client} />
-                <ClientDetailAlertsCard clientId={client.id} alerts={visibleAlerts} />
               </div>
             </OverviewSection>
           </div>

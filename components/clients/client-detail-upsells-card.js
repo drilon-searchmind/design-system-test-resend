@@ -68,7 +68,7 @@ export function ClientDetailUpsellsCard({ client, canEdit = false, onSaved }) {
         <h2 className="text-[10px] font-semibold uppercase tracking-[0.08em] text-fg-soft">Opsalg & nedsalg</h2>
         <p className="mt-1 max-w-prose text-[11px] leading-snug text-fg-quiet">
           Registreres automatisk, når en kontrakt underskrives. Ændringer i MRR, engangssalg og nedsalg sker via
-          «Kontraktændring» under Aftalebeløb — ikke som frie beløb.
+          «Kontraktændring» i toppen — ikke som frie beløb.
         </p>
       </div>
 

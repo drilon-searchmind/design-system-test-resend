@@ -84,7 +84,7 @@ export function ToolboxHub({ tools, isAdmin }) {
           <p className="max-w-prose font-sans text-[13px] text-fg-muted">
             {isAdmin ?
               "Tilføj de værktøjer, bureauet bruger i hverdagen, fx ClickUp, Looker Studio, Google Analytics eller Figma. De vises her for hele teamet."
-            : "En admin har ikke tilføjet nogen værktøjer endnu."}
+            : "Toolbox udfyldes kun af admins. Der er ikke tilføjet nogen værktøjer endnu."}
           </p>
         </div>
       : groups.length === 0 ?
