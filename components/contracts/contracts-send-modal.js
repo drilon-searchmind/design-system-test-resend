@@ -30,6 +30,17 @@ import {
   buildContractVars,
   withAgreementDetails,
 } from "@/lib/contracts/contract-vars";
+import { ContractSignPreview } from "@/components/contracts/contract-sign-preview";
+import {
+  buildContractFullPreviewHtml,
+  openHtmlInNewTab,
+} from "@/lib/contracts/preview-full-view";
+import {
+  CONTRACT_PREVIEW_ACCESS_CODE,
+  CONTRACT_PREVIEW_MESSAGE_TYPE,
+  CONTRACT_PREVIEW_SIGN_HASH,
+  withContractPreviewBridge,
+} from "@/lib/contracts/preview-signing";
 import { contractSigningTextToHtml } from "@/lib/email/contract-signing-link";
 import { renderContractTemplateText } from "@/lib/email/contract-template-render";
 import { cn } from "@/lib/utils";
@@ -158,8 +169,9 @@ export function ContractsSendModal({
     /** @type {Record<string, string>} */ ({}),
   );
   const [previewTab, setPreviewTab] = useState(
-    /** @type {"email" | "document"} */ ("email"),
+    /** @type {"email" | "document" | "sign"} */ ("email"),
   );
+  const [signPreviewKey, setSignPreviewKey] = useState(0);
   const [mobilePane, setMobilePane] = useState(
     /** @type {"form" | "preview"} */ ("form"),
   );
@@ -338,6 +350,24 @@ export function ContractsSendModal({
   const total = summary.value;
   const hasLines = lines.length > 0;
 
+  const openSignPreview = useCallback(() => {
+    setPreviewTab("sign");
+    setSignPreviewKey((k) => k + 1);
+    setMobilePane("preview");
+  }, []);
+
+  useEffect(() => {
+    /** @param {MessageEvent} event */
+    const onMessage = (event) => {
+      // srcDoc + sandbox rapporterer ofte origin "null"
+      if (event.origin !== window.location.origin && event.origin !== "null") return;
+      if (event.data?.type !== CONTRACT_PREVIEW_MESSAGE_TYPE) return;
+      openSignPreview();
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [openSignPreview]);
+
   const selectedTemplate = templates.find((t) => t.id === templateId);
 
   const previewClientName =
@@ -366,19 +396,17 @@ export function ContractsSendModal({
     });
     const emailVars = {
       ...vars,
-      signingUrl: "https://…/sign/[unikt-link]",
-      accessCode: "[adgangskode]",
+      /** Pretty demo-URL; hash fanges af preview-bridge ved klik. */
+      signingUrl: `https://app.searchmind.dk/contracts/s/preview${CONTRACT_PREVIEW_SIGN_HASH}`,
+      accessCode: CONTRACT_PREVIEW_ACCESS_CODE,
     };
     const body = renderContractTemplateText(
       withAgreementDetails(t.documentBodyMd, vars),
       vars,
     );
     const emailText = renderContractTemplateText(t.emailBodyMd, emailVars);
-    return {
-      subject: renderContractTemplateText(t.subject, emailVars),
-      email: emailText,
-      /** Samme branded HTML som Postmark sender til kunden. */
-      emailHtml: contractSigningTextToHtml(emailText, {
+    const emailHtml = withContractPreviewBridge(
+      contractSigningTextToHtml(emailText, {
         signingUrl: emailVars.signingUrl,
         accessCode: emailVars.accessCode,
         clientName: previewClientName,
@@ -386,6 +414,13 @@ export function ContractsSendModal({
         senderName: "Searchmind",
         expiresLabel: "30 dage",
       }),
+    );
+    return {
+      subject: renderContractTemplateText(t.subject, emailVars),
+      email: emailText,
+      /** Samme branded HTML som Postmark — CTA åbner Underskrift-preview. */
+      emailHtml,
+      documentBodyMd: body,
       html: renderContractDocumentHtml({
         title: label.trim() || t.name,
         clientName: previewClientName,
@@ -411,6 +446,39 @@ export function ContractsSendModal({
     startDate,
     renewalDate,
     endDate,
+  ]);
+
+  /** Åbn multi-step preview i én ny fane (CRM-fanen forbliver). */
+  const openFullPreview = useCallback(() => {
+    if (!preview?.html || !preview?.emailHtml) return;
+    const startStep =
+      previewTab === "sign" ? "code"
+      : previewTab === "document" ? "document"
+      : "email";
+    const html = buildContractFullPreviewHtml({
+      emailHtml: preview.emailHtml,
+      documentHtml: preview.html,
+      clientName: previewClientName,
+      contractLabel: label.trim() || selectedTemplate?.name || "Aftale",
+      signerName: contactName.trim(),
+      signerEmail: contactEmail.trim(),
+      signerTitle: contactTitle,
+      startStep,
+    });
+    const win = openHtmlInNewTab(html);
+    if (!win) {
+      setError("Tillad pop-ups for at åbne fuld visning (CRM-fanen må ikke navigeres væk).");
+    }
+  }, [
+    preview?.html,
+    preview?.emailHtml,
+    previewTab,
+    previewClientName,
+    label,
+    selectedTemplate?.name,
+    contactName,
+    contactEmail,
+    contactTitle,
   ]);
 
   const submit = useCallback(async () => {
@@ -1109,20 +1177,34 @@ export function ContractsSendModal({
               mobilePane === "preview" ? "flex" : "hidden",
             )}
           >
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
               <PulseSegmentedControl
                 size="sm"
                 active={previewTab}
-                onChange={(id) => setPreviewTab(/** @type {"email" | "document"} */ (id))}
+                onChange={(id) =>
+                  setPreviewTab(/** @type {"email" | "document" | "sign"} */ (id))
+                }
                 tabs={[
                   { id: "email", label: "E-mail" },
-                  { id: "document", label: "Kontrakt (PDF)" },
+                  { id: "document", label: "Kontrakt" },
+                  { id: "sign", label: "Underskrift" },
                 ]}
               />
-              <span className="ml-auto inline-flex items-center gap-1.5 font-sans text-[11px] text-fg-quiet">
-                <span aria-hidden className="size-1.5 rounded-full bg-agency-ok" />
-                Live preview
-              </span>
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {preview?.html ?
+                  <button
+                    type="button"
+                    onClick={openFullPreview}
+                    className="rounded-md border border-border bg-canvas px-2.5 py-1 font-sans text-[11px] font-semibold text-fg transition hover:border-agency-brand-border hover:text-agency-brand"
+                  >
+                    Åbn i fuld visning
+                  </button>
+                : null}
+                <span className="inline-flex items-center gap-1.5 font-sans text-[11px] text-fg-quiet">
+                  <span aria-hidden className="size-1.5 rounded-full bg-agency-ok" />
+                  Live preview
+                </span>
+              </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
               {!preview ? (
@@ -1144,20 +1226,48 @@ export function ContractsSendModal({
                     <dt className="text-fg-quiet">Emne</dt>
                     <dd className="font-semibold text-fg">{preview.subject}</dd>
                   </dl>
+                  <p className="shrink-0 border-b border-border-soft bg-surface-muted/50 px-4 py-2 font-sans text-[11px] text-fg-muted">
+                    Klik «Åbn og underskriv aftalen» — prøvekode{" "}
+                    <span className="font-mono font-semibold tracking-widest text-fg">
+                      {CONTRACT_PREVIEW_ACCESS_CODE}
+                    </span>
+                    .{" "}
+                    <button
+                      type="button"
+                      onClick={openSignPreview}
+                      className="font-medium text-agency-brand hover:underline"
+                    >
+                      Åbn underskrift →
+                    </button>
+                  </p>
                   <iframe
                     title="E-mail preview"
                     srcDoc={preview.emailHtml}
-                    sandbox=""
+                    sandbox="allow-scripts"
                     className="min-h-[52dvh] w-full flex-1 bg-[#eef0f4]"
                   />
                 </article>
-              ) : (
+              ) : previewTab === "document" ? (
                 <iframe
                   title="Kontrakt preview"
                   srcDoc={preview.html}
                   sandbox=""
                   className="min-h-[60dvh] w-full flex-1 rounded-xl border border-border"
                 />
+              ) : (
+                <div className="min-h-[60dvh] overflow-y-auto rounded-xl bg-surface-muted/30 p-2 sm:p-3">
+                  <ContractSignPreview
+                    key={signPreviewKey}
+                    resetKey={signPreviewKey}
+                    clientName={previewClientName}
+                    contractLabel={label.trim() || selectedTemplate?.name || "Aftale"}
+                    documentBodyMd={preview.documentBodyMd}
+                    signerName={contactName.trim()}
+                    signerEmail={contactEmail.trim()}
+                    signerTitle={contactTitle}
+                    cvr={String(cvr ?? "").trim()}
+                  />
+                </div>
               )}
             </div>
           </aside>
